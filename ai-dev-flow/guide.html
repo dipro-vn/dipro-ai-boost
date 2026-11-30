@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dev flow 8 · Hướng dẫn dùng các file prompt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090d;--paper:#0d1117;--ink:#e6edf3;--muted:#9aa7b4;--line:#263241;--tint:#131b26;--code:#1a2330;
+--sh:#5fd068;--be:#5cc3f0;--fe:#f0a35c;--rv:#c8a6ff;--y:#f5c84c;--stop:#f0624a;
+--f-hand:"Patrick Hand","Comic Sans MS",system-ui,sans-serif;--f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);-webkit-font-smoothing:antialiased}
+code,.mono{font-family:var(--f-mono)}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font-size:.88em}
+/* diagram */
+.dg{position:relative;font-family:var(--f-body)}
+.dg .panel-bg,.dg .lane{position:absolute;border-radius:12px;border:1.5px solid var(--line);background:rgba(19,27,38,.75)}
+.dg .lane.be{background:rgba(92,195,240,.07);border-color:rgba(92,195,240,.35)}
+.dg .lane.fe{background:rgba(240,163,92,.07);border-color:rgba(240,163,92,.35)}
+.dg .panel-bg span,.dg .lane span{position:absolute;left:10px;top:7px;font-family:var(--f-hand);font-size:17px;color:var(--y);letter-spacing:.03em}
+.dg .lane.be span{color:var(--be)} .dg .lane.fe span{color:var(--fe)}
+.dg .edges{position:absolute;left:0;top:0;overflow:visible}
+.dg .nd{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;
+  border-radius:9px;border:1.8px solid;background:#0f151d;padding:4px 6px;line-height:1.2}
+.dg .nd b{font-family:var(--f-mono);font-size:11.5px;font-weight:600;white-space:nowrap}
+.dg .nd i{font-style:normal;font-size:11.5px;color:var(--muted)}
+.dg .nd.sh{border-color:var(--sh)} .dg .nd.sh b{color:var(--sh)}
+.dg .nd.be{border-color:var(--be)} .dg .nd.be b{color:var(--be)}
+.dg .nd.fe{border-color:var(--fe)} .dg .nd.fe b{color:var(--fe)}
+.dg .nd.rv{border-color:var(--rv);background:#171427} .dg .nd.rv b{color:var(--rv)}
+.dg .nd.pm{border-color:var(--y);border-radius:999px} .dg .nd.pm b{color:var(--y);font-family:var(--f-body);font-size:13px}
+.dg .nd.opt{border-color:var(--muted);border-style:dashed} .dg .nd.opt b{color:var(--ink)}
+.dg .el{position:absolute;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--paper);padding:0 4px;border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:3px;border:2px solid;display:inline-block}
+
+body{overflow:hidden}
+/* Layout: 1280×720 stage, scaled to fit. 3 slides: tên file · sơ đồ · cách chạy. */
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center}
+.slide{position:absolute;inset:0;background:var(--paper);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.5);
+  background-image:linear-gradient(rgba(120,160,200,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,200,.07) 1px,transparent 1px);
+  background-size:48px 48px;padding:44px 68px 56px;display:none;flex-direction:column;overflow:hidden}
+.slide.active{display:flex;animation:enter .28s ease-out}
+@keyframes enter{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.active{animation:none}}
+.eyebrow{font-family:var(--f-hand);font-size:22px;letter-spacing:.06em;text-transform:uppercase;color:var(--y);margin-bottom:2px}
+h2{font-family:var(--f-hand);font-weight:400;font-size:44px;line-height:1.15}
+.lead{font-size:17px;line-height:1.5;color:var(--muted);margin-top:8px;max-width:1100px}
+.lead b{color:var(--ink)}
+.foot{position:absolute;left:68px;right:68px;bottom:20px;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.foot .src{font-family:var(--f-mono)}
+/* slide 1 */
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
+.col{background:var(--tint);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px 10px}
+.col h3{font-family:var(--f-hand);font-weight:400;font-size:23px;margin-bottom:6px}
+.col.sh h3,.col.sh .fn{color:var(--sh)} .col.be h3,.col.be .fn{color:var(--be)} .col.fe h3,.col.fe .fn{color:var(--fe)}
+.col.sh{border-top:3px solid var(--sh)} .col.be{border-top:3px solid var(--be)} .col.fe{border-top:3px solid var(--fe)}
+.it{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:1px 10px}
+.it:first-of-type{border-top:none}
+.it .fn{font-family:var(--f-mono);font-size:13.5px;font-weight:600;grid-column:1/3}
+.it .ds{font-size:14px;color:var(--ink);line-height:1.4}
+.it .wh{font-size:11.5px;color:var(--muted);white-space:nowrap;align-self:end}
+.rule{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.chip{font-size:14px;padding:4px 12px;border-radius:999px;background:var(--code);color:var(--muted)}
+.chip b{font-family:var(--f-mono);color:var(--y);margin-right:4px}
+/* slide 2 */
+.dgwrap{margin-top:14px}
+.slide .legend{margin-top:10px;font-size:12.5px}
+/* slide 3 */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+.st{background:var(--tint);border:1.5px solid var(--line);border-top:3px solid var(--sh);border-radius:14px;padding:16px 18px 18px}
+.st .n{font-family:var(--f-hand);font-size:44px;line-height:1;color:var(--sh)}
+.st h3{font-size:18px;font-weight:700;margin:6px 0 6px;line-height:1.3}
+.st p{font-size:14.5px;line-height:1.5;color:var(--muted)}
+.st p b{color:var(--ink)}
+.h3b{font-family:var(--f-hand);font-size:24px;color:var(--y);margin:16px 0 6px}
+table.rr{width:100%;border-collapse:collapse;font-size:15px}
+table.rr th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;padding:6px 12px;border-bottom:1.5px solid var(--line)}
+table.rr td{padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.rr td:first-child{color:var(--muted);width:34%}
+.gate{margin-top:12px;font-size:14.5px;color:var(--muted);background:rgba(240,98,74,.08);border:1.5px solid rgba(240,98,74,.35);border-radius:10px;padding:10px 14px}
+.gate b{color:var(--stop)}
+/* controls */
+#progress{position:fixed;left:0;top:0;height:3px;background:var(--be);transition:width .2s;z-index:10}
+#controls{position:fixed;right:18px;bottom:14px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);z-index:10}
+#controls button{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+#controls button:hover,#controls button:focus-visible{border-color:var(--be);outline:none}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage">
+
+<section class="slide">
+  <div class="eyebrow">Dev flow 8 · Hướng dẫn dùng · 1/3</div>
+  <h2>Đọc tên file là biết prompt làm gì</h2>
+  <p class="lead">Tên file = <b>mã bước</b> + <b>việc prompt làm</b>. Chữ cái là nhánh, số là giai đoạn. Mở file ra, 3 dòng đầu ghi <b>Làm gì · Khi nào chạy · Ra file</b>.</p>
+  <div class="rule">
+    <span class="chip"><b>S</b>dùng chung</span><span class="chip"><b>B</b>backend</span><span class="chip"><b>F</b>frontend</span>
+    <span class="chip"><b>0</b>cài đặt</span><span class="chip"><b>1</b>đọc conventions</span><span class="chip"><b>2</b>plan</span><span class="chip"><b>3</b>code</span><span class="chip"><b>4</b>bàn giao / nối API</span>
+  </div>
+  <div class="cols"><div class="col sh"><h3>shared/ · BE và FE cùng dùng</h3><div class="it"><div class="fn">S0_setup-common-rules.md</div><div class="ds">Cài quy tắc chung vào CLAUDE.md</div><div class="wh">1 lần</div></div><div class="it"><div class="fn">setup-code-rules.md</div><div class="ds">Cài docs/ai/code-rules.md</div><div class="wh">1 lần</div></div><div class="it"><div class="fn">S1_write-feature-spec.md</div><div class="ds">Viết spec nghiệp vụ → spec.md</div><div class="wh">mỗi feature</div></div><div class="it"><div class="fn">S2_draw-flow-diagram.md</div><div class="ds">Vẽ sơ đồ luồng → diagrams.md</div><div class="wh">tuỳ chọn</div></div><div class="it"><div class="fn">S3_review-code.md</div><div class="ds">Review ở session mới → review.md</div><div class="wh">sau mỗi lần code</div></div></div><div class="col be"><h3>backend/</h3><div class="it"><div class="fn">B0_setup-be-rules.md</div><div class="ds">Cài quy tắc BE vào CLAUDE.md</div><div class="wh">1 lần</div></div><div class="it"><div class="fn">B1_scan-be-conventions.md</div><div class="ds">Đọc source BE → conventions.md</div><div class="wh">1 lần</div></div><div class="it"><div class="fn">B2_design-api-and-db.md</div><div class="ds">Thiết kế API, DB, test case → api-spec.md</div><div class="wh">mỗi feature</div></div><div class="it"><div class="fn">B3_code-api-test-first.md</div><div class="ds">Migration → test trước → code API</div><div class="wh">mỗi nhóm endpoint</div></div><div class="it"><div class="fn">B4_write-api-guide-for-fe.md</div><div class="ds">Hướng dẫn gọi API → fe-spec.md</div><div class="wh">sau mỗi nhóm</div></div></div><div class="col fe"><h3>frontend/</h3><div class="it"><div class="fn">F0_setup-fe-rules.md</div><div class="ds">Cài quy tắc FE vào CLAUDE.md</div><div class="wh">1 lần</div></div><div class="it"><div class="fn">F1_scan-fe-conventions.md</div><div class="ds">Đọc source FE → fe-conventions.md</div><div class="wh">1 lần</div></div><div class="it"><div class="fn">F2_design-ui-and-tasks.md</div><div class="ds">Thiết kế UI, task, test case → ui-spec.md</div><div class="wh">mỗi feature</div></div><div class="it"><div class="fn">F3_code-ui-test-first.md</div><div class="ds">Test trước → code UI, mock API nếu BE chưa xong</div><div class="wh">mỗi màn hình</div></div><div class="it"><div class="fn">F4_connect-real-api.md</div><div class="ds">Thay mock bằng API thật</div><div class="wh">khi có fe-spec</div></div></div></div>
+  <div class="foot"><span>Dev flow 8 · BE + FE</span><span class="src">README.md</span></div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Dev flow 8 · Hướng dẫn dùng · 2/3</div>
+  <h2>Sơ đồ dùng các file cho một feature</h2>
+  <div class="dgwrap">
+<div class="dg" style="width:1144px;height:500px">
+<div class="panel-bg" style="left:0;top:0;width:180px;height:430px"><span>① Cài đặt · 1 lần / repo</span></div>
+<div class="panel-bg" style="left:200px;top:0;width:190px;height:430px"><span>② Mỗi feature</span></div>
+<div class="lane be" style="left:405px;top:0;width:739px;height:200px"><span>③ Backend</span></div>
+<div class="lane fe" style="left:405px;top:230px;width:739px;height:200px"><span>③ Frontend · chạy song song BE</span></div>
+<svg class="edges" width="1144" height="500" viewBox="0 0 1144 500" aria-hidden="true"><defs>
+<marker id="h0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5cc3f0"/></marker>
+<marker id="h1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5fd068"/></marker>
+<marker id="h2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa7b4"/></marker>
+<marker id="h3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c8a6ff"/></marker>
+<marker id="h4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f0624a"/></marker>
+<marker id="h5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f0a35c"/></marker>
+<marker id="h6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f5c84c"/></marker>
+</defs>
+<path d="M90.0 80 L90.0 102" fill="none" stroke="#9aa7b4" stroke-width="1.8" marker-end="url(#h2)"/>
+<path d="M90.0 142 L90.0 164" fill="none" stroke="#9aa7b4" stroke-width="1.8" marker-end="url(#h2)"/>
+<path d="M90.0 204 L90.0 226" fill="none" stroke="#9aa7b4" stroke-width="1.8" marker-end="url(#h2)"/>
+<path d="M90.0 266 L90.0 288" fill="none" stroke="#9aa7b4" stroke-width="1.8" marker-end="url(#h2)"/>
+<path d="M90.0 328 L90.0 350" fill="none" stroke="#9aa7b4" stroke-width="1.8" marker-end="url(#h2)"/>
+<path d="M180 215 L210 215.0" fill="none" stroke="#5fd068" stroke-width="1.8" marker-end="url(#h1)"/>
+<path d="M295.0 114 L295.0 185" fill="none" stroke="#f5c84c" stroke-width="1.8" marker-start="url(#h6)" marker-end="url(#h6)"/>
+<path d="M295.0 245 L295.0 330" fill="none" stroke="#9aa7b4" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#h2)"/>
+<path d="M380 203.0 Q400 104 415 104.0" fill="none" stroke="#5fd068" stroke-width="1.8" marker-end="url(#h1)"/>
+<path d="M380 227.0 Q400 334 415 334.0" fill="none" stroke="#5fd068" stroke-width="1.8" marker-end="url(#h1)"/>
+<path d="M580 104.0 L608 104.0" fill="none" stroke="#5cc3f0" stroke-width="1.8" marker-end="url(#h0)"/>
+<path d="M773 104.0 L801 104.0" fill="none" stroke="#5cc3f0" stroke-width="1.8" marker-end="url(#h0)"/>
+<path d="M906 104.0 L934 104.0" fill="none" stroke="#5cc3f0" stroke-width="1.8" marker-end="url(#h0)"/>
+<path d="M853.5 79 Q771 20 707.0 72" fill="none" stroke="#f0624a" stroke-width="1.8" marker-end="url(#h4)"/>
+<path d="M580 334.0 L608 334.0" fill="none" stroke="#f0a35c" stroke-width="1.8" marker-end="url(#h5)"/>
+<path d="M773 334.0 L801 334.0" fill="none" stroke="#f0a35c" stroke-width="1.8" marker-end="url(#h5)"/>
+<path d="M906 334.0 L934 334.0" fill="none" stroke="#f0a35c" stroke-width="1.8" marker-end="url(#h5)"/>
+<path d="M853.5 359 Q771 420 707.0 366" fill="none" stroke="#f0624a" stroke-width="1.8" marker-end="url(#h4)"/>
+<path d="M530.5 136 Q560 240 657.5 302" fill="none" stroke="#5cc3f0" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#h0)"/>
+<path d="M1036.5 136 L1036.5 302" fill="none" stroke="#5cc3f0" stroke-width="1.8" marker-end="url(#h0)"/>
+<path d="M1036.5 366 L1036.5 452" fill="none" stroke="#c8a6ff" stroke-width="1.8" marker-end="url(#h3)"/>
+<path d="M1139 123.2 L1141 123.2 L1141 200" fill="none" stroke="#c8a6ff" stroke-width="1.8" marker-end="url(#h3)"/>
+<path d="M1141 200 L1141 452" fill="none" stroke="#c8a6ff" stroke-width="1.8" marker-end="url(#h3)"/>
+</svg>
+<div class="nd sh" style="left:10px;top:40px;width:160px;height:40px"><b>S0_setup-common-rules</b><i>quy tắc chung</i></div>
+<div class="nd be" style="left:10px;top:102px;width:160px;height:40px"><b>B0_setup-be-rules</b><i>repo BE</i></div>
+<div class="nd fe" style="left:10px;top:164px;width:160px;height:40px"><b>F0_setup-fe-rules</b><i>repo FE</i></div>
+<div class="nd sh" style="left:10px;top:226px;width:160px;height:40px"><b>setup-code-rules</b><i>→ code-rules.md</i></div>
+<div class="nd be" style="left:10px;top:288px;width:160px;height:40px"><b>B1_scan-be-conventions</b><i>→ conventions.md</i></div>
+<div class="nd fe" style="left:10px;top:350px;width:160px;height:40px"><b>F1_scan-fe-conventions</b><i>→ fe-conventions.md</i></div>
+<div class="nd pm" style="left:245px;top:70px;width:100px;height:44px"><b>PM</b><i>trả lời Q</i></div>
+<div class="nd sh" style="left:210px;top:185px;width:170px;height:60px"><b>S1_write-feature-spec</b><i>→ spec.md</i></div>
+<div class="nd opt" style="left:210px;top:330px;width:170px;height:52px"><b>S2_draw-flow-diagram</b><i>→ diagrams.md (tuỳ chọn)</i></div>
+<div class="nd be" style="left:415px;top:72px;width:165px;height:64px"><b>B2_design-api-and-db</b><i>→ api-spec.md</i></div>
+<div class="nd be" style="left:608px;top:72px;width:165px;height:64px"><b>B3_code-api-test-first</b><i>mỗi nhóm endpoint</i></div>
+<div class="nd rv" style="left:801px;top:79px;width:105px;height:50px"><b>S3_review-code</b><i>→ review.md</i></div>
+<div class="nd be" style="left:934px;top:72px;width:205px;height:64px"><b>B4_write-api-guide-for-fe</b><i>→ fe-spec.md</i></div>
+<div class="nd fe" style="left:415px;top:302px;width:165px;height:64px"><b>F2_design-ui-and-tasks</b><i>→ ui-spec.md</i></div>
+<div class="nd fe" style="left:608px;top:302px;width:165px;height:64px"><b>F3_code-ui-test-first</b><i>mỗi màn hình · mock API</i></div>
+<div class="nd rv" style="left:801px;top:309px;width:105px;height:50px"><b>S3_review-code</b><i>→ review.md</i></div>
+<div class="nd fe" style="left:934px;top:302px;width:205px;height:64px"><b>F4_connect-real-api</b><i>bỏ mock → S3 lại</i></div>
+<div class="nd rv" style="left:415px;top:452px;width:724px;height:44px"><b>S3_review-code · loại “Cả feature”</b><i>mọi endpoint / task đã xong → merge</i></div>
+<span class="el" style="left:790px;top:12px;color:#f0624a">Cần sửa: RVxx</span>
+<span class="el" style="left:872px;top:140px;color:#5cc3f0">Đạt → PR</span>
+<span class="el" style="left:735px;top:402px;color:#f0624a">Cần sửa: RVxx</span>
+<span class="el" style="left:872px;top:370px;color:#f0a35c">Đạt → PR</span>
+<span class="el" style="left:470px;top:222px;color:#5cc3f0">api-spec.md làm mock</span>
+<span class="el" style="left:1046px;top:206px;color:#5cc3f0">fe-spec.md</span>
+<span class="el" style="left:386px;top:70px;color:#5fd068">duyệt</span>
+<span class="el" style="left:386px;top:360px;color:#5fd068">duyệt</span>
+<span class="el" style="left:20px;top:404px;color:#9aa7b4">→ mở session mới</span>
+</div>
+  </div>
+  <div class="legend">
+<span><i style="border-color:var(--sh)"></i>shared/ · dùng chung</span>
+<span><i style="border-color:var(--be)"></i>backend/</span>
+<span><i style="border-color:var(--fe)"></i>frontend/</span>
+<span><i style="border-color:var(--rv)"></i>S3_review-code · session mới</span>
+<span><i style="border-color:var(--muted);border-style:dashed"></i>tuỳ chọn / dùng tạm</span>
+<span>Tên trong hộp = tên file (bỏ .md)</span>
+</div>
+  <div class="foot"><span>Dev flow 8 · BE + FE</span><span class="src">README.md · Sơ đồ</span></div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">Dev flow 8 · Hướng dẫn dùng · 3/3</div>
+  <h2>Chạy một bước như thế nào</h2>
+  <div class="steps">
+    <div class="st"><div class="n">1</div><h3>Mở session mới</h3><p>Mọi thứ đã nằm trong file. Agent chỉ đọc <code>CLAUDE.md</code> lúc mở session.</p></div>
+    <div class="st"><div class="n">2</div><h3>Copy nguyên khối prompt</h3><p>Mở file của bước, copy cả dòng <code># Bước …</code> và ba phần <b>Input · Xử lý · Output</b>.</p></div>
+    <div class="st"><div class="n">3</div><h3>Thay <code>[...]</code> bằng giá trị thật</h3><p>Input tuỳ chọn không dùng → xoá dòng hoặc ghi <code>(không có)</code>. Thiếu input bắt buộc → agent dừng, hỏi.</p></div>
+    <div class="st"><div class="n">4</div><h3>Đọc chat, rồi duyệt</h3><p>Đọc file output + chat. Leader sửa dòng đầu thành <b>“Đã review — tên, ngày”</b>.</p></div>
+  </div>
+  <div class="h3b">Khi nào chạy lại?</div>
+  <table class="rr">
+    <tr><th>Chuyện xảy ra</th><th>Chạy file nào</th></tr>
+    <tr><td>PM trả lời Q, hoặc có CR</td><td><code>S1_write-feature-spec</code> → <code>B2</code> / <code>F2</code> chế độ cập nhật → <code>B3</code> / <code>F3</code></td></tr>
+    <tr><td>S3 báo RVxx cần sửa</td><td><code>B3_code-api-test-first</code> / <code>F3_code-ui-test-first</code> với input <code>Sửa lỗi: RVxx</code> → <code>S3</code> lại</td></tr>
+    <tr><td>QA báo bug, không đổi contract</td><td><code>B3</code> / <code>F3</code> với <code>Sửa lỗi: &lt;mô tả + cách tái hiện&gt;</code></td></tr>
+    <tr><td>BE xong <code>B4</code> cho endpoint FE đang mock</td><td><code>F4_connect-real-api</code> → <code>S3</code></td></tr>
+  </table>
+  <div class="gate"><b>Cổng duyệt:</b> <code>spec.md</code>, <code>api-spec.md</code>, <code>ui-spec.md</code> chưa “Đã review” → bước sau tự dừng. Agent không tự ghi “Đã review”.</div>
+  <div class="foot"><span>Dev flow 8 · BE + FE</span><span class="src">README.md · Cách dùng</span></div>
+</section>
+
+</div>
+
+<div id="controls">
+  <button id="prev" aria-label="Slide trước">←</button>
+  <span id="count"></span>
+  <button id="next" aria-label="Slide sau">→</button>
+</div>
+
+<script>
+(function () {
+  var slides = document.querySelectorAll('.slide');
+  var stage = document.getElementById('stage');
+  var count = document.getElementById('count');
+  var bar = document.getElementById('progress');
+  var i = 0;
+  function fit() {
+    var s = Math.min(window.innerWidth / 1330, window.innerHeight / 770);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle('active', k === i); });
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  document.getElementById('prev').onclick = function () { show(i - 1); };
+  document.getElementById('next').onclick = function () { show(i + 1); };
+  var tx = null;
+  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>
