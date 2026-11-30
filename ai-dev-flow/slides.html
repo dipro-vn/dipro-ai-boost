@@ -1,0 +1,1369 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dev flow · BE + FE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* Layout: 1280×720 stage, scaled to fit. Deck: cover, a "mã giảm giá" story told through the flow, then one slide per stage, one per stage; "≈ skill" tags map each stage to its Superpowers skill.
+   A flow tracker (S/B/F steps) at the bottom shows where the slide sits in the two pipelines. */
+:root {
+  /* One dark "notebook grid" theme for the whole deck, matching the story slides */
+  --bg: #07090d;
+  --paper: #0d1117;
+  --ink: #e6edf3;
+  --muted: #9aa7b4;
+  --line: #263241;
+  --tint: #131b26;
+  --accent: #5cc3f0;
+  --accent-ink: #0d1117;
+  --accent-soft: #12293a;
+  --stop: #f0624a;
+  --stop-soft: #3a1a17;
+  --info: #c8a6ff;
+  --info-soft: #261d3d;
+  --done: #5fd068;
+  --done-soft: #16301c;
+  --drop: #f08a9a;
+  --drop-soft: #3a1c24;
+  --code: #1a2330;
+  --y: #f5c84c;
+  --shadow: 0 12px 40px rgba(0,0,0,.5);
+  --f-hand: "Patrick Hand", "Comic Sans MS", system-ui, sans-serif;
+  --f-display: var(--f-hand);
+  --f-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); overflow: hidden; -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--f-mono); }
+
+#stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; }
+.slide {
+  position: absolute; inset: 0; background: var(--paper); border-radius: 18px; box-shadow: var(--shadow);
+  background-image: linear-gradient(rgba(120,160,200,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(120,160,200,.07) 1px, transparent 1px);
+  background-size: 48px 48px;
+  padding: 52px 68px 60px; display: none; flex-direction: column; overflow: hidden;
+}
+.slide.active { display: flex; animation: enter .28s ease-out; }
+@keyframes enter { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slide.active { animation: none; } }
+
+/* Type scale: 15 / 18 / 21 / 26 / 40 / 64 / 120 */
+.eyebrow { font-family: var(--f-hand); font-size: 24px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: var(--y); margin-bottom: 6px; }
+h1 { font-family: var(--f-display); font-size: 64px; line-height: 1.15; font-weight: 400; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-size: 44px; line-height: 1.2; font-weight: 400; letter-spacing: -.005em; text-wrap: balance; max-width: 1144px; }
+h3 { font-family: var(--f-hand); font-size: 25px; font-weight: 400; line-height: 1.25; color: var(--accent); }
+p, li { font-size: 21px; line-height: 1.5; }
+.lead { font-size: 26px; line-height: 1.45; color: var(--muted); max-width: 900px; }
+.sm, .sm li, .sm p { font-size: 19px; line-height: 1.5; }
+.xs { font-size: 15px; line-height: 1.45; }
+.muted { color: var(--muted); }
+b, strong { font-weight: 700; }
+ul.clean { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+ul.clean li { padding-left: 22px; position: relative; }
+ul.clean li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+code { background: var(--code); padding: 1px 7px; border-radius: 6px; font-size: .84em; white-space: nowrap; }
+.head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 30px; }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; padding-bottom: 24px; }
+
+/* Tracker */
+.tracker { position: absolute; left: 50%; bottom: 17px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; }
+.tracker .grp { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 4px 0 10px; white-space: nowrap; }
+.tracker .t { width: 28px; height: 20px; border-radius: 6px; display: grid; place-items: center; font: 600 11px var(--f-mono); color: var(--muted); background: var(--tint); }
+.tracker .t.on { background: var(--y); color: #0d1117; }
+
+/* Pills / status */
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.pill.todo, .pill.fix, .pill.done, .pill.drop, .pill.acc { box-shadow: none; }
+.pill.todo { background: var(--info-soft); color: var(--info); }
+.pill.fix { background: var(--stop-soft); color: var(--stop); }
+.pill.done { background: var(--done-soft); color: var(--done); }
+.pill.drop { background: var(--drop-soft); color: var(--drop); }
+.pill.acc { background: var(--accent-soft); color: var(--accent); }
+.stop { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--stop); background: var(--stop-soft); padding: 3px 10px; border-radius: 6px; white-space: nowrap; }
+.stop::before { content: ""; width: 9px; height: 9px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
+
+/* Panels */
+.panel { background: var(--tint); border: 1.5px solid var(--line); border-radius: 14px; padding: 22px 24px; min-width: 0; }
+.panel.acc h3, .panel.stopbg h3 { color: var(--ink); }
+.panel.acc { background: var(--accent-soft); }
+.panel.stopbg { background: var(--stop-soft); }
+.panel h3 { margin-bottom: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+/* Step slide */
+.step { display: grid; grid-template-columns: 330px 1fr; gap: 56px; flex: 1; min-height: 0; align-items: center; padding-bottom: 24px; }
+.step .id { display: flex; flex-direction: column; gap: 14px; }
+.step .num { font-family: var(--f-display); font-size: 104px; font-weight: 700; line-height: 1; color: var(--accent); letter-spacing: -.02em; }
+.step .name { font-family: var(--f-display); font-size: 36px; font-weight: 700; line-height: 1.25; }
+.step .why { font-size: 21px; line-height: 1.45; color: var(--muted); }
+.step .meta { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.meta-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; font-size: 16px; line-height: 1.4; padding-top: 10px; border-top: 1px solid var(--line); }
+.meta-row span:first-child { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
+.rows { display: flex; flex-direction: column; gap: 0; }
+.row { display: grid; grid-template-columns: 150px 1fr; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.row:first-child { padding-top: 4px; }
+.row .lbl { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); padding-top: 5px; }
+.row p, .row li { font-size: 19px; line-height: 1.5; }
+.row ul.clean { gap: 6px; }
+.inp { display: grid; grid-template-columns: 96px 1fr; gap: 6px 14px; font-size: 19px; line-height: 1.5; }
+.inp .k { font-size: 14px; font-weight: 700; color: var(--accent); padding-top: 3px; white-space: nowrap; }
+.after { margin-top: 22px; display: flex; gap: 14px; align-items: baseline; background: var(--accent-soft); border-radius: 12px; padding: 14px 20px; font-size: 18px; line-height: 1.45; }
+.after b { color: var(--y); white-space: nowrap; font-family: var(--f-hand); font-size: 22px; font-weight: 400; }
+
+/* Flow strip */
+.flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.fnode { background: var(--tint); border-radius: 14px; padding: 18px 14px 16px; display: flex; flex-direction: column; gap: 6px; position: relative; min-width: 0; }
+.fnode .n { font: 400 32px/1.1 var(--f-display); color: var(--accent); }
+.fnode .t { font-family: var(--f-hand); font-weight: 400; color: var(--accent); font-size: 17px; line-height: 1.25; white-space: nowrap; }
+.fnode .d { font-size: 15px; color: var(--muted); line-height: 1.4; }
+.fnode .f { margin-top: auto; padding-top: 8px; font: 500 13px var(--f-mono); color: var(--ink); }
+.fnode:not(:last-child)::after { content: "→"; position: absolute; right: -12px; top: 22px; width: 12px; text-align: center; color: var(--muted); font-size: 16px; }
+.bracket { display: grid; grid-template-columns: 2fr 4fr; gap: 12px; margin-bottom: 10px; }
+.bracket div { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--line); padding-bottom: 6px; }
+
+/* Tables */
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 19px; line-height: 1.45; }
+table.tight th, table.tight td { padding: 9px 14px; font-size: 17px; }
+th { font-size: 13px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+
+/* Doc file mock */
+.file { background: #111823; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
+.file .fh { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; background: var(--tint); font: 600 14px var(--f-mono); }
+.file .fb { padding: 12px 14px; font: 400 14px/1.6 var(--f-mono); white-space: pre; overflow: hidden; color: var(--ink); }
+.file .fb .c { color: var(--muted); }
+.file .fb .k { color: var(--accent); font-weight: 600; }
+
+/* State lanes */
+.lane { display: grid; grid-template-columns: 240px 1fr; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.lane .lt { font-size: 17px; font-weight: 600; line-height: 1.35; }
+.lane .lt small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+.chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chain .by { font: 600 12px var(--f-mono); color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.chain .by::after { content: "→"; font-family: var(--f-body); font-size: 15px; }
+
+/* Additions for the BE + FE deck */
+table.tight th { font-size: 13px; }
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.grid5 .panel { padding: 16px 16px 18px; }
+.grid5 .panel p { font-size: 16px; line-height: 1.45; }
+.col { display: flex; flex-direction: column; gap: 9px; }
+.col > .pill, .col > .stop { align-self: flex-start; }
+.step .num.sm { font-size: 66px; }
+.step.dense { gap: 44px; }
+.step.dense .row { padding: 12px 0; }
+.step.dense .row p, .step.dense .row li, .step.dense .inp { font-size: 17px; line-height: 1.45; }
+.step.dense .after { margin-top: 16px; padding: 12px 18px; font-size: 17px; }
+.sm16, .sm16 li, .sm16 p { font-size: 16px; line-height: 1.45; }
+ul.clean.tightlist { gap: 7px; }
+ol.steps { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 8px; }
+ol.steps li { counter-increment: s; padding-left: 30px; position: relative; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: .2em; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 600 12px var(--f-mono); display: grid; place-items: center; }
+
+/* Two-lane diagram (BE / FE) */
+.lanes { display: grid; gap: 10px; }
+.lanes .lh { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); border-bottom: 2px solid var(--line); padding-bottom: 6px; white-space: nowrap; }
+.lanes .ll { display: grid; place-items: center; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: 700 15px var(--f-mono); }
+.lnode { background: var(--tint); border-radius: 12px; padding: 12px 12px 11px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lnode .n { font: 400 24px/1.15 var(--f-display); color: var(--accent); white-space: nowrap; }
+.lnode .t { font-weight: 700; font-size: 15px; line-height: 1.3; }
+.lnode .d { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.lnode .f { margin-top: auto; padding-top: 5px; font: 500 12px var(--f-mono); }
+.lnode.shared { grid-row: span 2; background: var(--accent-soft); justify-content: center; }
+.lnode.ghost { background: none; justify-content: center; align-items: center; text-align: center; font-size: 13px; color: var(--muted); border: 1px dashed var(--line); }
+.lnode.none { background: none; }
+.lanes.ex .lnode { gap: 5px; padding: 12px 14px; }
+.lanes.ex .lnode .d { font-size: 14px; color: var(--ink); line-height: 1.4; }
+.lanes.ex .lnode.shared .d { color: var(--ink); }
+.lanes.ex code { font-size: .82em; }
+.flow.cr .fnode { background: #111823; border: 1.5px solid var(--line); padding: 10px 12px; }
+.flow.cr .fnode .t { font-size: 19px; }
+.flow.cr .fnode .d { font-size: 14px; color: var(--ink); }
+
+/* Footer + controls */
+.foot { position: absolute; left: 68px; right: 68px; bottom: 22px; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.foot .src { font-family: var(--f-mono); }
+#progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); transition: width .2s; z-index: 10; }
+#controls { position: fixed; right: 16px; bottom: 14px; display: flex; gap: 8px; align-items: center; font: 500 13px var(--f-body); color: var(--muted); z-index: 10; }
+#controls button { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+#controls button:hover, #controls button:focus-visible { border-color: var(--accent); outline: none; }
+
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  body { overflow: visible; background: var(--paper); }
+  #stage { position: static; transform: none !important; width: auto; height: auto; }
+  .slide { display: flex !important; position: relative; width: 1280px; height: 720px; border-radius: 0; box-shadow: none; break-after: page; animation: none; }
+  #controls, #progress { display: none; }
+}
+
+/* Additions for the short deck */
+.sp { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font: 600 13px var(--f-mono); background: var(--info-soft); color: var(--info); white-space: nowrap; vertical-align: middle; }
+.sp::before { content: "≈"; font-family: var(--f-body); font-weight: 700; }
+.eyebrow .sp { margin-left: 12px; text-transform: none; letter-spacing: 0; }
+.mini { display: grid; gap: 14px; }
+.mini .fnode { padding: 12px 12px 11px; gap: 4px; }
+.mini .fnode .t { font-size: 15px; white-space: normal; }
+.mini .fnode .d { font-size: 13px; }
+.mini .fnode:not(:last-child)::after { right: -14px; top: 12px; width: 14px; font-size: 14px; }
+.panel.info { background: var(--info-soft); }
+.panel h3 .pill { margin-left: 6px; vertical-align: middle; }
+td.k, th.k { font-family: var(--f-mono); font-weight: 600; white-space: nowrap; }
+/* Story slides: "mã giảm giá" told through the dev flow */
+.story { padding: 30px 56px 34px; gap: 14px; }
+.st-top { display: flex; justify-content: space-between; align-items: center; }
+.st-lbl { font: 400 30px/1 var(--f-hand); letter-spacing: .05em; color: var(--y); text-transform: uppercase; }
+.st-lbl .bad { color: var(--stop); }
+.st-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 410px; gap: 30px; }
+.scene { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.h { font-family: var(--f-hand); }
+.tree { align-self: center; background: #111823; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; font: 400 15px/1.8 var(--f-mono); white-space: pre; overflow: hidden; color: var(--ink); }
+.tree .t0 { font-family: var(--f-hand); font-size: 20px; color: var(--accent); }
+.tree .n { color: var(--muted); }
+.tree .f { color: var(--accent); font-weight: 600; }
+.tree .s { color: var(--muted); }
+.tree .k { color: var(--info); font-weight: 600; }
+.tree .y { color: var(--y); }
+.tree .g { color: var(--done); }
+.tree .hl { background: rgba(245,200,76,.15); border-radius: 4px; }
+.tree .hlr { background: rgba(240,98,74,.22); border-radius: 4px; }
+.tree-note { font: 400 19px/1.35 var(--f-hand); color: var(--muted); margin-top: 10px; white-space: normal; }
+.bub { font: 400 26px/1.3 var(--f-hand); border: 2px solid var(--accent); background: #111b28; border-radius: 16px; padding: 12px 20px; color: var(--ink); }
+.bub.r { border-color: var(--stop); }
+.bub.g { border-color: var(--done); }
+.bub small { display: block; font-size: 19px; color: var(--muted); }
+.stamp { position: absolute; font: 400 56px/1 var(--f-hand); color: var(--stop); text-transform: uppercase; letter-spacing: .06em;
+  border: 4px solid currentColor; outline: 2px solid currentColor; outline-offset: 5px; border-radius: 10px; padding: 10px 28px 6px;
+  transform: rotate(-8deg); text-shadow: 0 0 18px rgba(240,98,74,.45); background: rgba(13,17,23,.6); white-space: nowrap; }
+.stamp.ok { color: var(--done); text-shadow: 0 0 18px rgba(95,208,104,.4); font-size: 40px; }
+.stamp.gold { color: var(--y); text-shadow: 0 0 18px rgba(245,200,76,.4); font-size: 44px; }
+.card { background: #111823; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; }
+.card .ch { padding: 8px 16px; font: 600 16px var(--f-mono); color: var(--accent); border-bottom: 1.5px solid var(--line); background: #0f1620; }
+.card .cb { padding: 12px 16px; font-size: 18px; line-height: 1.6; }
+.card.cy { border-color: var(--y); } .card.cy .ch { color: var(--y); }
+.card.cb2 { border-color: var(--accent); }
+.card.cp { border-color: var(--info); } .card.cp .ch { color: var(--info); }
+.card .mono { font-size: 16px; }
+.cart { width: 380px; } .cart .ch { background: var(--y); color: #1a1a1a; font: 400 24px var(--f-hand); border: 0; }
+.cart .row2 { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+.cart .lbl { font: 400 22px var(--f-hand); color: var(--muted); }
+.cart .money { font: 600 20px var(--f-mono); }
+.cart .tot { border-top: 1.5px solid var(--line); margin-top: 6px; padding-top: 8px; }
+.cart .tot .lbl { color: var(--ink); font-size: 26px; }
+.cart .tot .money { font-size: 26px; color: var(--done); }
+.cart .tot .money.bad { color: var(--stop); }
+.code-in { flex: 1; border: 1.5px dashed var(--line); border-radius: 8px; padding: 4px 12px; font: 400 18px var(--f-mono); }
+.btn { background: var(--accent); color: #0d1117; border-radius: 8px; padding: 2px 12px; font: 400 20px var(--f-hand); margin-left: 10px; }
+.chip { display: inline-block; font: 600 26px var(--f-mono); border: 2px dashed; border-radius: 10px; padding: 8px 18px; background: #0f1620; }
+.chip.b { color: var(--accent); } .chip.p { color: var(--info); }
+.robot { width: 96px; height: 106px; flex: none; color: #e6edf3; }
+.person { width: 96px; height: 106px; flex: none; }
+.big-ok { font: 400 52px var(--f-hand); color: var(--done); text-align: center; }
+.big-bad { font: 400 34px var(--f-hand); color: var(--stop); }
+.strike { text-decoration: line-through; text-decoration-thickness: 3px; color: var(--muted); }
+.u-y { text-decoration: underline wavy var(--y); text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.chk { display: flex; align-items: center; gap: 14px; border: 2px solid var(--line); background: #111823; border-radius: 12px; padding: 10px 16px; font: 400 26px var(--f-hand); }
+.chk i { width: 26px; height: 26px; border: 2px solid var(--muted); border-radius: 6px; flex: none; }
+.chk small { font-family: var(--f-mono); font-size: 14px; color: var(--muted); margin-left: auto; }
+.down { font: 400 30px/1 var(--f-hand); color: var(--y); padding-left: 18px; }
+.test { display: flex; align-items: center; gap: 12px; font: 400 18px var(--f-mono); padding: 6px 0; }
+.test b { width: 26px; height: 26px; border-radius: 50%; background: var(--done); color: #0d1117; display: grid; place-items: center; font-size: 15px; flex: none; }
+.test .s2 { color: var(--done); }
+.sumbox { border: 2px solid var(--accent); border-radius: 14px; padding: 14px 20px; font: 400 30px/1.2 var(--f-hand); background: #111b28; }
+.sumbox .k2 { font-family: var(--f-mono); font-size: 18px; color: var(--accent); font-weight: 600; }
+.sumbox .v { color: var(--y); }
+.sumbox small { display: block; font-family: var(--f-body); font-size: 15px; color: var(--muted); margin-top: 4px; }
+.chain-v { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 270px; }
+.chain-v .cv { width: 100%; text-align: center; border: 2px solid var(--accent); border-radius: 10px; padding: 7px 10px; font: 600 18px var(--f-mono); color: var(--accent); background: #111b28; }
+.chain-v .cv.king { border-color: var(--y); color: var(--y); background: rgba(245,200,76,.1); }
+.chain-v .ar { color: var(--accent); font-size: 22px; line-height: 1.1; }
+.diffbars { display: flex; flex-direction: column; gap: 9px; padding: 14px 18px; }
+.diffbars i { display: block; height: 9px; border-radius: 5px; background: var(--done); opacity: .85; }
+.diffbars i.m { background: var(--stop); }
+
+/* problem slide */
+.pv .pv-l, .pv .pv-a, .pv .pv-r, .pv .pv-b { opacity: 0; }
+.slide.active.pv .pv-l { animation: pvIn .5s ease-out .15s forwards; }
+.slide.active.pv .pv-a { animation: pvIn .4s ease-out .75s forwards; }
+.slide.active.pv .pv-r { animation: pvIn .5s ease-out 1.05s forwards; }
+.slide.active.pv .pv-b { animation: pvIn .5s ease-out 1.9s forwards; }
+.slide.active.pv .pv-line { stroke-dasharray: 520; stroke-dashoffset: 520; animation: pvDraw 1s ease-out 1.35s forwards; }
+.slide.active.pv .pv-tangle path { animation: pvWobble 2.4s ease-in-out infinite alternate; transform-origin: center; }
+.slide.active.pv .pv-c { opacity: 0; animation: pvIn .45s ease-out forwards; }
+@keyframes pvIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pvDraw { to { stroke-dashoffset: 0; } }
+@keyframes pvWobble { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+
+/* auto stagger for regular slides */
+.slide.active .bt { opacity: 0; animation: btIn .45s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes btIn { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .slide.active .bt, .slide.active.pv .pv-c, .pv .pv-l, .pv .pv-a, .pv .pv-r { animation: none !important; opacity: 1 !important; } }
+@media print { .bt, .pv .pv-l, .pv .pv-a, .pv .pv-r, .pv .pv-c { animation: none !important; opacity: 1 !important; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="robot" viewBox="0 0 100 110"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="50" y1="6" x2="50" y2="16"/><circle cx="50" cy="5" r="4" fill="#5cc3f0" stroke="currentColor"/>
+    <rect x="20" y="16" width="60" height="48" rx="5" fill="#0d1117"/><line x1="10" y1="40" x2="20" y2="40"/><line x1="80" y1="40" x2="90" y2="40"/>
+    <path d="M38 52 Q50 60 62 52"/><path d="M34 64 L32 106 L68 106 L66 64"/></g>
+    <circle cx="38" cy="36" r="5.5" fill="#5cc3f0"/><circle cx="62" cy="36" r="5.5" fill="#5cc3f0"/></symbol>
+  <symbol id="robot-meh" viewBox="0 0 100 110"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="50" y1="6" x2="50" y2="16"/><circle cx="50" cy="5" r="4" fill="#5cc3f0" stroke="currentColor"/>
+    <rect x="20" y="16" width="60" height="48" rx="5" fill="#0d1117"/><line x1="10" y1="40" x2="20" y2="40"/><line x1="80" y1="40" x2="90" y2="40"/>
+    <line x1="40" y1="54" x2="60" y2="54"/><path d="M34 64 L32 106 L68 106 L66 64"/></g>
+    <circle cx="38" cy="36" r="5.5" fill="#5cc3f0"/><circle cx="62" cy="36" r="5.5" fill="#5cc3f0"/></symbol>
+  <symbol id="person" viewBox="0 0 100 110"><g fill="none" stroke-width="3" stroke-linecap="round">
+    <path d="M14 108 Q14 60 50 60 Q86 60 86 108 Z" fill="#1a2a3a" stroke="#5cc3f0"/>
+    <circle cx="50" cy="30" r="17" fill="#0d1117" stroke="#e6edf3"/><circle cx="44" cy="27" r="2" fill="#e6edf3" stroke="none"/><circle cx="56" cy="27" r="2" fill="#e6edf3" stroke="none"/>
+    <path d="M43 36 Q50 41 57 36" stroke="#e6edf3"/></g></symbol>
+  <symbol id="db" viewBox="0 0 120 140"><g fill="none" stroke="currentColor" stroke-width="4">
+    <ellipse cx="60" cy="20" rx="50" ry="14"/><path d="M10 20 V118 Q60 140 110 118 V20"/>
+    <path d="M32 58 H88 M32 78 H88 M32 98 H88" stroke-linecap="round"/></g></symbol>
+</svg>
+<div id="stage">
+
+<!-- ============ 1. COVER ============ -->
+<section class="slide" style="justify-content:center;gap:46px;padding-bottom:72px">
+  <div>
+    <div class="eyebrow">Dev flow · BE + FE · Hướng dẫn cho team</div>
+    <h1 style="max-width:1144px;font-size:68px;margin-top:8px">Làm một feature cùng AI theo từng bước nhỏ, có người duyệt ở mỗi chặng</h1>
+    <p class="lead" style="margin-top:22px;max-width:1000px">Lấy cảm hứng từ <b style="color:var(--ink)">Superpowers</b>, nhưng không để agent tự chạy một mạch: quy trình được tách thành <b style="color:var(--ink)">15 prompt nhỏ</b>. Mỗi prompt làm một việc, chạy ở một session mới, để lại một file cho bước sau.</p>
+  </div>
+  <div>
+    <div class="bracket"><div>Chuẩn bị · 1 lần mỗi repo</div><div>Mỗi feature</div></div>
+    <div class="flow">
+      <div class="fnode"><span class="t" style="font-size:20px">Base</span><span class="d">Luật cho agent</span><span class="f">S0 · B0 / F0</span></div>
+      <div class="fnode"><span class="t" style="font-size:20px">Conventions</span><span class="d">Đọc code hiện có</span><span class="f">B1 / F1</span></div>
+      <div class="fnode"><span class="t" style="font-size:20px">Spec</span><span class="d">Nghiệp vụ, hỏi PM</span><span class="f">S1 (+ S2)</span></div>
+      <div class="fnode"><span class="t" style="font-size:20px">Plan</span><span class="d">API spec, UI spec</span><span class="f">B2 / F2</span></div>
+      <div class="fnode"><span class="t" style="font-size:20px">Test + Code</span><span class="d">Test trước, code sau</span><span class="f">B3 / F3 · F4</span></div>
+      <div class="fnode"><span class="t" style="font-size:20px">Review</span><span class="d">Ở session mới</span><span class="f">S3 → B4</span></div>
+    </div>
+    <p class="xs muted" style="margin-top:14px">S = dùng chung · B = nhánh backend · F = nhánh frontend. Ví dụ xuyên suốt: feature “mã giảm giá”.</p>
+  </div>
+</section>
+
+<!-- ============ ĐẶT VẤN ĐỀ ============ -->
+<section class="slide pv">
+  <div class="head"><div class="eyebrow">Đặt vấn đề</div><h2 style="max-width:none">Từ <span style="color:var(--drop)">“mỗi người một cách”</span> đến <span class="u-y" style="color:var(--y)">“cả công ty một flow”</span></h2></div>
+  <div class="body" style="gap:24px">
+    <div style="display:grid;grid-template-columns:1fr 92px 1fr;align-items:stretch">
+
+      <div class="panel pv-l" style="display:flex;flex-direction:column;gap:6px;padding:20px 24px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="h" style="font-size:30px">Skill cá nhân</span><span class="pill done">đang có</span></div>
+        <svg viewBox="0 0 480 200" style="width:100%;height:200px;overflow:visible">
+          <g class="pv-tangle" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 7" opacity=".75">
+            <path d="M78 150 C 170 40, 260 220, 400 120" stroke="#c8a6ff"/>
+            <path d="M240 175 C 120 120, 380 60, 90 110" stroke="#f08a9a"/>
+            <path d="M400 150 C 300 60, 180 200, 250 90" stroke="#f5c84c"/>
+          </g>
+          <g font-family="Patrick Hand, Comic Sans MS, sans-serif" font-size="19" text-anchor="middle">
+            <g transform="rotate(-6 80 40)"><rect x="18" y="22" width="124" height="34" rx="12" fill="#111b28" stroke="#c8a6ff" stroke-width="2"/><text x="80" y="45" fill="#e6edf3">prompt riêng</text></g>
+            <g transform="rotate(4 240 78)"><rect x="186" y="60" width="108" height="34" rx="12" fill="#111b28" stroke="#f08a9a" stroke-width="2"/><text x="240" y="83" fill="#e6edf3">cách riêng</text></g>
+            <g transform="rotate(-3 400 48)"><rect x="330" y="30" width="140" height="34" rx="12" fill="#111b28" stroke="#f5c84c" stroke-width="2"/><text x="400" y="53" fill="#e6edf3">thói quen riêng</text></g>
+          </g>
+          <use href="#person" x="48" y="70" width="64" height="70"/>
+          <use href="#person" x="208" y="108" width="64" height="70"/>
+          <use href="#person" x="368" y="80" width="64" height="70"/>
+          <g font-family="Patrick Hand, Comic Sans MS, sans-serif" font-size="26" fill="#9aa7b4"><text x="150" y="80">?</text><text x="315" y="180">?</text><text x="20" y="190">?</text></g>
+        </svg>
+        <div style="border-top:1.5px dashed var(--line);padding-top:12px;display:flex;align-items:baseline;gap:12px"><span class="h" style="font-size:30px;color:var(--stop);white-space:nowrap">Giỏi, nhưng rời rạc</span><span class="muted" style="font-size:17px">khó chia sẻ, khó nhân rộng</span></div>
+      </div>
+
+      <div class="pv-a" style="display:grid;place-items:center">
+        <svg viewBox="0 0 92 90" style="width:84px;height:84px;overflow:visible"><g fill="none" stroke="#f5c84c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 58 C 26 18, 58 18, 80 44"/><path d="M62 40 L81 45 L78 26"/></g></svg>
+      </div>
+
+      <div class="panel acc pv-r" style="display:flex;flex-direction:column;gap:6px;padding:20px 24px;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent), 0 0 40px rgba(92,195,240,.18)">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="h" style="font-size:30px">Skill tổ chức</span><span class="pill acc" style="background:var(--paper)">mục tiêu</span></div>
+        <svg viewBox="0 0 480 200" style="width:100%;height:200px;overflow:visible">
+          <use href="#person" x="56" y="34" width="64" height="70"/>
+          <use href="#person" x="208" y="34" width="64" height="70"/>
+          <use href="#person" x="360" y="34" width="64" height="70"/>
+          <path class="pv-line" d="M20 140 H460" stroke="#5cc3f0" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M448 130 L462 140 L448 150" stroke="#5cc3f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <g font-family="Patrick Hand, Comic Sans MS, sans-serif" font-size="20" text-anchor="middle">
+            <g><rect x="22" y="122" width="88" height="36" rx="10" fill="#0d1117" stroke="#5cc3f0" stroke-width="2"/><text x="66" y="146" fill="#5cc3f0">Spec</text></g>
+            <g><rect x="134" y="122" width="88" height="36" rx="10" fill="#0d1117" stroke="#5cc3f0" stroke-width="2"/><text x="178" y="146" fill="#5cc3f0">Plan</text></g>
+            <g><rect x="246" y="122" width="88" height="36" rx="10" fill="#0d1117" stroke="#5cc3f0" stroke-width="2"/><text x="290" y="146" fill="#5cc3f0">Code</text></g>
+            <g><rect x="358" y="122" width="88" height="36" rx="10" fill="#0d1117" stroke="#5cc3f0" stroke-width="2"/><text x="402" y="146" fill="#5cc3f0">Review</text></g>
+          </g>
+          <text x="240" y="190" text-anchor="middle" font-family="Be Vietnam Pro, sans-serif" font-size="15" fill="#9aa7b4">cùng bước · cùng file · cùng cổng duyệt</text>
+        </svg>
+        <div style="border-top:1.5px dashed var(--line);padding-top:12px;display:flex;align-items:baseline;gap:12px"><span class="h" style="font-size:30px;color:var(--y);white-space:nowrap">Một flow chuẩn</span><span class="muted" style="font-size:17px">dùng chung cho mọi dự án</span></div>
+      </div>
+    </div>
+      </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">đặt vấn đề</span></div>
+</section>
+
+<!-- ============ THƯỚC ĐO ============ -->
+<section class="slide pv">
+  <div class="head"><div class="eyebrow">Thế nào là công ty dùng AI tốt?</div><h2 style="max-width:none">Không phải vì có vài người giỏi, mà vì cách làm tốt đã thành <span class="u-y" style="color:var(--y)">flow chung</span></h2></div>
+  <div class="body" style="gap:18px">
+    <div class="grid4">
+      <div class="panel pv-c" style="animation-delay:0.15s;display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--accent)">
+        <span class="h" style="font-size:44px;line-height:1;color:var(--accent)">1</span>
+        <span class="h" style="font-size:28px;line-height:1.15">Flow chung</span>
+        <span class="muted" style="font-size:16px;line-height:1.45">Cách làm tốt được viết thành bước, file, cổng duyệt</span>
+      </div>
+      <div class="panel pv-c" style="animation-delay:0.35s;display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--done)">
+        <span class="h" style="font-size:44px;line-height:1;color:var(--done)">2</span>
+        <span class="h" style="font-size:28px;line-height:1.15">Áp dụng thật</span>
+        <span class="muted" style="font-size:16px;line-height:1.45">Mọi team, mọi feature chạy theo, không làm cho có</span>
+      </div>
+      <div class="panel pv-c" style="animation-delay:0.55s;display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--info)">
+        <span class="h" style="font-size:44px;line-height:1;color:var(--info)">3</span>
+        <span class="h" style="font-size:28px;line-height:1.15">Kết quả đo được</span>
+        <span class="muted" style="font-size:16px;line-height:1.45">Tốc độ, số bug, thời gian review, người mới bắt nhịp</span>
+      </div>
+      <div class="panel pv-c" style="animation-delay:0.75s;display:flex;flex-direction:column;gap:8px;border-top:4px solid var(--y)">
+        <span class="h" style="font-size:44px;line-height:1;color:var(--y)">4</span>
+        <span class="h" style="font-size:28px;line-height:1.15">Cải tiến liên tục</span>
+        <span class="muted" style="font-size:16px;line-height:1.45">Kinh nghiệm từng người được đưa ngược vào flow</span>
+      </div>
+    </div>
+    <div class="pv-c" style="animation-delay:.95s">
+      <svg viewBox="0 0 1144 44" style="width:100%;height:44px;overflow:visible"><g fill="none" stroke="#f5c84c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7"><path d="M1000 4 C 1000 40, 980 40, 900 40 H 244 C 164 40, 144 40, 144 10"/></g><path d="M134 18 L144 4 L154 18" fill="none" stroke="#f5c84c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="352" y="26" width="440" height="28" rx="6" fill="#0d1117"/><text x="572" y="46" text-anchor="middle" font-family="Patrick Hand, Comic Sans MS, sans-serif" font-size="20" fill="#f5c84c">kinh nghiệm cá nhân → flow chung → ai cũng dùng được</text></svg>
+    </div>
+    <div class="panel pv-c" style="animation-delay:1.15s;display:flex;align-items:center;gap:16px;padding:14px 22px">
+      <svg class="person" style="width:44px;height:48px"><use href="#person"/></svg>
+      <p style="font-size:18px;line-height:1.45"><b>Cá nhân vẫn quan trọng.</b> <span class="muted">Người giỏi làm ra và cải tiến flow. Flow nâng mặt bằng chung, không thay năng lực đánh giá kết quả AI của từng người.</span></p>
+    </div>
+      </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">thước đo</span></div>
+</section>
+
+<!-- ============ GÓC NHÌN KINH DOANH ============ -->
+<section class="slide pv">
+  <div class="head"><div class="eyebrow">Vì sao cần flow chung? · Góc nhìn kinh doanh</div><h2 style="max-width:none">Sếp và sales chưa <span class="u-y" style="color:var(--y)">nhìn thấy</span> năng lực AI của team</h2></div>
+  <div class="body" style="gap:22px">
+    <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:26px;align-items:stretch">
+      <div class="panel pv-c" style="animation-delay:.15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+        <div class="bub pv-c" style="animation-delay:.35s;font-size:22px;align-self:flex-start">Team mình dùng AI tới đâu? 🤔</div>
+        <div class="bub pv-c" style="animation-delay:.55s;font-size:22px;align-self:flex-end;border-color:var(--y)">Báo giá bao nhiêu thì an toàn?</div>
+        <div style="display:flex;gap:26px;align-items:flex-end;margin-top:4px">
+          <div style="text-align:center"><svg class="person" style="width:80px;height:88px"><use href="#person"/></svg><div class="h muted" style="font-size:20px">Sếp</div></div>
+          <div style="text-align:center"><svg class="person" style="width:80px;height:88px"><use href="#person"/></svg><div class="h muted" style="font-size:20px">Sales</div></div>
+        </div>
+        <div class="h" style="font-size:22px;color:var(--muted)">đi pick dự án, nhưng chưa dám cam kết</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="panel stopbg pv-c" style="animation-delay:.8s;display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:center;border-left:4px solid var(--stop)">
+          <span class="h" style="font-size:50px;line-height:1;text-align:center">📈</span>
+          <div><div class="h" style="font-size:28px;line-height:1.2">Báo giá dư cho chắc</div><div style="font-size:17px;color:var(--muted);margin-top:4px">→ đắt hơn đối thủ đã dùng AI, <b style="color:var(--stop)">mất dự án</b></div></div>
+        </div>
+        <div class="panel stopbg pv-c" style="animation-delay:1s;display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:center;border-left:4px solid var(--stop)">
+          <span class="h" style="font-size:50px;line-height:1;text-align:center">📉</span>
+          <div><div class="h" style="font-size:28px;line-height:1.2">Báo giá theo lời hứa “có AI nên nhanh”</div><div style="font-size:17px;color:var(--muted);margin-top:4px">→ dựa vào vài người giỏi, họ bận hoặc nghỉ là <b style="color:var(--stop)">lỗ</b></div></div>
+        </div>
+        <div class="panel pv-c" style="animation-delay:1.2s;display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:center;border-left:4px solid var(--info)">
+          <span class="h" style="font-size:50px;line-height:1;text-align:center">🤖</span>
+          <div><div class="h" style="font-size:28px;line-height:1.2">Khách tự nhờ AI ước lượng</div><div style="font-size:17px;color:var(--muted);margin-top:4px">→ con số thường rất lạc quan, <b style="color:var(--info)">mình lấy gì để phản biện?</b></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="after pv-c" style="animation-delay:1.5s;margin-top:0;background:var(--stop-soft);align-items:center"><b style="color:var(--stop)">Gốc rễ</b><span style="font-size:20px">Năng lực AI nằm ở từng người → <b style="color:var(--ink)">không có gì để nhìn vào, không có gì để đo</b></span></div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">góc nhìn kinh doanh</span></div>
+</section>
+
+<!-- ============ FLOW → SỐ LIỆU → BÁO GIÁ ============ -->
+<section class="slide pv">
+  <div class="head"><div class="eyebrow">Vì sao cần flow chung? · Báo giá</div><h2 style="max-width:none">Flow chung giúp <span class="u-y" style="color:var(--y)">đo được</span>, đo được mới tự tin báo giá</h2></div>
+  <div class="body" style="gap:20px">
+    <div style="display:grid;grid-template-columns:1fr 56px 1fr 56px 1fr;align-items:stretch"><div class="panel pv-c" style="animation-delay:0.15s;text-align:center;padding:14px 16px;border-top:4px solid var(--accent)"><div class="h" style="font-size:28px;color:var(--accent);line-height:1.15">Flow chung</div><div style="font-size:16px;color:var(--muted);margin-top:4px">cùng bước, cùng file, mọi dự án</div></div><div class="h pv-c" style="animation-delay:0.35s;display:grid;place-items:center;font-size:40px;color:var(--y)">→</div><div class="panel pv-c" style="animation-delay:0.45s;text-align:center;padding:14px 16px;border-top:4px solid var(--done)"><div class="h" style="font-size:28px;color:var(--done);line-height:1.15">Số liệu thật</div><div style="font-size:16px;color:var(--muted);margin-top:4px">thời gian từng bước, bug, sửa lại</div></div><div class="h pv-c" style="animation-delay:0.65s;display:grid;place-items:center;font-size:40px;color:var(--y)">→</div><div class="panel pv-c" style="animation-delay:0.75s;text-align:center;padding:14px 16px;border-top:4px solid var(--y)"><div class="h" style="font-size:28px;color:var(--y);line-height:1.15">Báo giá có cơ sở</div><div style="font-size:16px;color:var(--muted);margin-top:4px">sếp, sales tự tin cam kết</div></div></div>
+    <div class="panel pv-c" style="animation-delay:1s;display:flex;flex-direction:column;gap:12px;padding:16px 22px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:24px">Bản ước lượng khách nhờ AI làm: không nhận nguyên con số, mà chỉ ra nó thiếu ở đâu</span><span class="xs muted">minh hoạ</span></div>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:10px 14px;align-items:center">
+        <span style="font-size:15px;color:var(--muted)">AI của khách</span>
+        <div style="display:flex;min-height:50px;gap:4px;align-items:stretch"><div style="display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 12px;border-radius:8px;width:34%;background:var(--info-soft);color:var(--info);box-shadow:inset 0 0 0 1.5px var(--info)"><span class="h" style="font-size:19px;line-height:1.1;white-space:nowrap">Code</span><span style="font-size:13px;line-height:1.35;opacity:.9">phần AI của khách tính được</span></div><div style="flex:1;border:2px dashed var(--stop);border-radius:8px;display:grid;place-items:center;color:var(--stop)" class="h"><span style="font-size:20px">bỏ sót: làm rõ nghiệp vụ, tích hợp, review, nghiệm thu, yêu cầu thay đổi…</span></div></div>
+        <span style="font-size:15px;color:var(--muted)">Tách theo flow</span>
+        <div style="display:flex;min-height:50px;gap:4px;align-items:stretch"><div style="display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 12px;border-radius:8px;width:26%;background:#2a2612;color:var(--y);box-shadow:inset 0 0 0 1.5px var(--y)"><span class="h" style="font-size:19px;line-height:1.1;white-space:nowrap">Spec + làm rõ với khách</span><span style="font-size:13px;line-height:1.35;opacity:.9">Giữ nguyên thời gian ước lượng, bù lại phát hiện sớm chỗ yêu cầu còn mơ hồ</span></div><div style="display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 12px;border-radius:8px;width:28%;background:var(--done-soft);color:var(--done);box-shadow:inset 0 0 0 1.5px var(--done)"><span class="h" style="font-size:19px;line-height:1.1;white-space:nowrap">Code + test + tài liệu</span><span style="font-size:13px;line-height:1.35;opacity:.9">AI làm nhanh hơn rõ rệt → giảm thời gian ước lượng</span></div><div style="display:flex;flex-direction:column;justify-content:center;gap:2px;padding:7px 12px;border-radius:8px;flex:1;background:#2a2612;color:var(--y);box-shadow:inset 0 0 0 1.5px var(--y)"><span class="h" style="font-size:19px;line-height:1.1;white-space:nowrap">Review · tích hợp · nghiệm thu</span><span style="font-size:13px;line-height:1.35;opacity:.9">Phụ thuộc con người, AI không rút ngắn được nhiều → giữ nguyên thời gian ước lượng</span></div></div>
+      </div>
+      <div style="font-size:16px;color:var(--muted)">→ Có lý lẽ rõ ràng khi trao đổi với khách: <b style="color:var(--ink)">“phần này đồng ý, phần này cần thêm vì…”</b></div>
+    </div>
+    <div class="after pv-c" style="animation-delay:1.4s;margin-top:0;align-items:center;gap:18px"><b>Hôm nay</b><span style="font-size:19px;white-space:nowrap">góp ý để hoàn thiện flow</span><b style="margin-left:14px">Tiếp theo</b><span style="font-size:18px">chạy thử 2–3 dự án, ghi thời gian ước lượng và thực tế từng bước → <b style="color:var(--ink);font-family:var(--f-body);font-size:18px;font-weight:700">bảng tham chiếu cho sales</b></span></div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">flow → số liệu → báo giá</span></div>
+</section>
+
+<!-- ============ STORY · mã giảm giá ============ -->
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">Vibe coding</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:34px;align-items:center">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px"><svg class="robot" style="width:120px;height:132px"><use href="#robot"/></svg><span class="h" style="font-size:26px;color:var(--y);white-space:nowrap">⏱ 5 phút sau</span></div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="h" style="font-size:40px;line-height:1">Shop cần mã giảm giá</div>
+          <div class="bub" style="align-self:flex-start">💬 thêm mã giảm giá vào giỏ hàng</div>
+          <div class="card cart" style="width:100%"><div class="ch">🛒 Giỏ hàng</div><div class="cb">
+        <div class="row2"><span class="lbl">Tạm tính</span><span class="money">300.000đ</span></div>
+        <div class="row2"><span class="code-in">🏷 SALE10</span><span class="btn">Áp dụng</span></div>
+        <div class="row2 tot"><span class="lbl">Tổng</span><span class="money">270.000đ</span></div></div></div>
+          <div class="big-ok" style="text-align:left;line-height:1.1">✓ Demo chạy ngon!</div>
+        </div>
+      </div>
+    </div>
+    <div class="tree"><span class="t0">💬 chat với AI</span>
+<span class="s">&gt;</span> thêm mã giảm giá vào giỏ hàng
+<span class="y">AI:</span> Xong rồi ạ ✨<div class="tree-note">Chưa có file nào. Mọi điều đã chốt chỉ nằm trong chat.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl"><span class="bad">Sự cố · quên</span> <span style="color:var(--muted)">→ cần</span> spec.md</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="h" style="font-size:40px;line-height:1">Hôm sau, thêm một yêu cầu</div>
+      <div class="bub" style="align-self:flex-start">💬 mỗi mã chỉ dùng 1 lần</div>
+      <div style="position:relative;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:stretch">
+        <div style="display:flex;flex-direction:column;gap:14px"><div class="card cart" style="width:100%"><div class="ch">🛒 Giỏ hàng</div><div class="cb">
+        <div class="row2"><span class="lbl">Tạm tính</span><span class="money">300.000đ</span></div>
+        <div class="row2"><span class="code-in">🏷 SALE10</span><span class="btn">Áp dụng</span></div>
+        <div class="row2 tot"><span class="lbl">Tổng</span><span class="money bad">243.000đ ✗</span></div></div></div>
+          <div class="big-bad">⚠ tổng sai! <span class="strike">270.000đ</span></div></div>
+        <div class="card" style="position:relative;display:flex;flex-direction:column"><div class="ch"><span class="bub" style="font-size:20px;padding:2px 12px;border-radius:8px">+ Chat mới</span></div>
+          <div class="cb" style="flex:1;display:flex;align-items:center;gap:14px"><svg class="robot"><use href="#robot-meh"/></svg><div class="bub">Mình đã chốt gì nhỉ? 🤔</div></div></div>
+        <div class="stamp" style="right:-10px;bottom:-46px">Quên</div>
+      </div>
+    </div>
+    <div class="tree" style="margin-top:96px"><span class="t0">💬 chat với AI</span>
+<span class="s">&gt;</span> thêm mã giảm giá vào giỏ hàng
+<span class="s">&gt;</span> mỗi mã chỉ dùng 1 lần
+<span class="s">── chat mới ──</span>
+<span class="y">AI:</span> (không nhớ gì)<div class="tree-note">Chat dài thì AI lẫn, mở chat mới thì AI quên. Mã bị trừ 2 lần: 300k → 270k → 243k.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">spec.md · S1</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="card cy" style="align-self:center;padding:12px 26px"><div class="h" style="font-size:30px;color:var(--y)">📁 docs/specs/ma-giam-gia/</div>
+        <div class="mono" style="font-size:20px;color:var(--accent);padding-left:26px">└─ 📄 spec.md</div></div>
+      <svg viewBox="0 0 700 80" style="width:100%;height:70px"><g stroke="#5cc3f0" stroke-width="3" fill="none" stroke-linecap="round"><path d="M350 4 L110 76"/><path d="M350 4 L350 76"/><path d="M350 4 L590 76"/></g></svg>
+      <div class="grid3" style="gap:18px">
+        <div class="card" style="text-align:center;padding:10px 0"><div class="h" style="font-size:22px">💬 Session S1</div><svg class="robot" style="width:70px;height:78px"><use href="#robot"/></svg><div class="h" style="font-size:22px;color:var(--done)">📖 đọc lại ✓</div></div>
+        <div class="card" style="text-align:center;padding:10px 0"><div class="h" style="font-size:22px">💬 Session B2</div><svg class="robot" style="width:70px;height:78px"><use href="#robot"/></svg><div class="h" style="font-size:22px;color:var(--done)">📖 đọc lại ✓</div></div>
+        <div class="card" style="text-align:center;padding:10px 0"><div class="h" style="font-size:22px">💬 Session F2</div><svg class="robot" style="width:70px;height:78px"><use href="#robot"/></svg><div class="h" style="font-size:22px;color:var(--done)">📖 đọc lại ✓</div></div>
+      </div>
+      <div class="h" style="font-size:26px;text-align:center;color:var(--y)">Mỗi bước một session mới · đọc lại từ file, không dựa vào chat</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="hl"><span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span></span>
+<span class="hl"><span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span></span>
+<span class="hl"><span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span></span><div class="tree-note">Luật nghiệp vụ ghi thành <b style="color:var(--info)">R-xx</b>, có nguồn (BD, Figma, PM).</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl"><span class="bad">Sự cố · đoán bừa</span> <span style="color:var(--muted)">→ cần</span> hỏi trước khi code</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="card cb2"><div class="ch">📄 spec.md</div><div class="cb h" style="font-size:32px"><span class="u-y">R-01 mã -10% áp dụng cho đơn hàng</span></div></div>
+      <div style="position:relative;height:300px">
+        <span class="chip b" style="position:absolute;left:30px;top:20px;transform:rotate(-6deg)">🏷 SALE10</span>
+        <span class="chip p" style="position:absolute;left:170px;top:70px;transform:rotate(-3deg)">🏷 VIP20</span>
+        <span class="h" style="position:absolute;left:460px;top:0;font-size:110px;color:var(--y);line-height:1">?</span>
+        <span class="h" style="position:absolute;left:20px;top:160px;font-size:30px;color:var(--muted)">spec không nói 🤷</span>
+        <div style="position:absolute;left:350px;top:130px;display:flex;align-items:center;gap:14px"><svg class="robot" ><use href="#robot-meh"/></svg><div class="bub r">Có! Cộng dồn luôn</div></div>
+      </div>
+      <div class="stamp" style="left:40px;bottom:24px">Đoán bừa</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="hl"><span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span></span>
+<span class="hl"><span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span></span>
+<span class="hl"><span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span></span><div class="tree-note">Spec mơ hồ thì AI tự điền chỗ trống, và điền sai một cách rất tự tin.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">S1 · hỏi trước khi code</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="card cb2"><div class="ch">📄 spec.md</div><div class="cb h" style="font-size:30px"><span class="u-y">R-01 mã -10% áp dụng cho đơn hàng</span></div></div>
+      <div class="bub g" style="align-self:flex-start;font-size:30px;color:var(--done)">✓ R-03 Không cộng dồn <small>nguồn: Q01 · PM trả lời</small></div>
+      <div style="display:flex;align-items:center;gap:16px"><svg class="robot" ><use href="#robot"/></svg><div><div class="bub">Q01 · Hai mã có cộng dồn không?<small>Chặn = Có · Ảnh hưởng: API/DB · đề xuất: không cộng dồn</small></div>
+        <div class="h" style="font-size:22px;color:var(--accent);margin-top:6px">✋ ghi câu hỏi, không tự chọn</div></div></div>
+      <div style="display:flex;align-items:center;gap:16px;align-self:flex-end"><div class="bub" style="font-size:32px">Không.</div><div style="text-align:center"><svg class="person"><use href="#person"/></svg><div class="h" style="font-size:20px;color:var(--muted)">PM</div></div></div>
+      <svg viewBox="0 0 270 260" style="position:absolute;left:310px;top:205px;width:270px;height:260px;overflow:visible"><path d="M250 250 C 290 110, 200 20, 12 18" fill="none" stroke="#5fd068" stroke-width="4" stroke-linecap="round"/><path d="M32 4 L10 18 L32 32" fill="none" stroke="#5fd068" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="hl"><span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span></span><div class="tree-note">Q được trả lời → thành R. Còn Q chặn API/DB thì BE chưa sang B2.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl"><span class="bad">Sự cố · tự chế</span> <span style="color:var(--muted)">→ cần</span> plan (B2 · F2)</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div style="display:flex;align-items:center;gap:16px"><svg class="robot" ><use href="#robot"/></svg><span class="mono" style="font-size:26px;color:var(--muted)">AI coding…</span></div>
+      <div style="display:flex;align-items:center;gap:30px">
+        <div class="card" style="width:330px"><div class="ch">📦 package.json</div><div class="cb mono" style="font-size:18px;line-height:1.7">"react"<br>"express"<br><span style="color:var(--stop);background:rgba(240,98,74,.15);border-radius:4px;padding:0 4px">+ coupon-magic-xyz ⚠</span></div></div>
+        <div style="text-align:center;color:var(--accent)"><svg style="width:100px;height:120px"><use href="#db"/></svg><div class="mono" style="font-size:18px">coupons</div></div>
+        <span class="h" style="font-size:44px;color:var(--muted)">≈</span>
+        <div style="text-align:center;color:var(--stop)"><svg style="width:100px;height:120px"><use href="#db"/></svg><div class="mono" style="font-size:18px">coupons_v2</div></div>
+      </div>
+      <div class="h" style="font-size:26px;color:var(--muted)">Nghiệp vụ đã đúng, nhưng chưa có plan nên AI không biết dự án đang làm theo kiểu nào</div>
+      <div class="stamp" style="right:60px;bottom:40px">Tự chế</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="hl"><span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span></span><div class="tree-note">Thêm thư viện lạ, tạo bảng trùng với bảng đã có. Bước tiếp theo: plan chốt dùng cái gì trước khi code.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">B2 · F2 · plan</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:22px;align-items:start">
+        <div><div class="h" style="font-size:36px;color:var(--y);text-align:center">CÁI GÌ</div>
+          <div class="card cb2"><div class="ch">📄 spec.md</div><div class="cb h" style="font-size:22px;line-height:1.5">khách nhập mã → giảm giá<br>R-01 300.000đ → 270.000đ<br>R-02 mỗi mã dùng 1 lần<br><span style="color:var(--done)">✓ R-03 không cộng dồn</span></div></div></div>
+        <div style="position:relative"><div class="h" style="font-size:36px;color:var(--y);text-align:center">THẾ NÀO</div>
+          <div class="card cp"><div class="ch">📄 api-spec.md · BE</div><div class="cb mono" style="font-size:15px;line-height:1.6"><span style="color:var(--info)">▸ stack</span> theo conventions.md<br><span style="color:var(--info)">▸ DB</span> bảng coupons có sẵn + cột used_at<br><span style="color:var(--info)">▸ API</span> POST /cart/coupon · TCxx</div></div>
+          <div class="card cp" style="margin-top:10px"><div class="ch">📄 ui-spec.md · FE</div><div class="cb mono" style="font-size:15px;line-height:1.6"><span style="color:var(--info)">▸ màn hình</span> ô nhập mã, lỗi, đang tải<br><span style="color:var(--info)">▸ task</span> T01 · Chờ API · UTxx</div></div>
+          <div class="stamp ok" style="position:static;display:inline-block;margin:18px 0 0 120px">✓ Đã review</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;margin-top:16px"><svg class="robot" ><use href="#robot"/></svg><div class="h" style="font-size:24px;color:var(--muted)">Leader duyệt spec + plan rồi AI mới code.<br><span style="color:var(--accent)">conventions.md</span> (B1/F1) ghi cách repo đang làm; <span style="color:var(--accent)">CLAUDE.md</span> (B0/F0) cấm tự thêm thư viện.</div></div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="hl"><span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span></span>
+<span class="hl"><span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span></span><div class="tree-note">Không có plan.md: plan của BE là <b style="color:var(--accent)">api-spec.md</b>, của FE là <b style="color:var(--accent)">ui-spec.md</b>.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl"><span class="bad">Sự cố · review không nổi</span> <span style="color:var(--muted)">→ cần</span> chia nhỏ</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="card"><div class="ch" style="display:flex;justify-content:space-between;font:400 24px var(--f-hand);color:var(--ink)"><span>📝 1 lần đổi · cả feature</span><span style="color:var(--stop);font-size:30px">+2.137 dòng</span></div>
+        <div class="diffbars"><i class="" style="width:88%"></i><i class="" style="width:40%"></i><i class="m" style="width:52%"></i><i class="" style="width:70%"></i><i class="" style="width:83%"></i><i class="" style="width:34%"></i><i class="m" style="width:60%"></i><i class="" style="width:48%"></i><i class="" style="width:76%"></i><i class="" style="width:39%"></i><i class="" style="width:58%"></i><i class="m" style="width:72%"></i><i class="" style="width:44%"></i><i class="" style="width:66%"></i><i class="m" style="width:30%"></i></div></div>
+      <div style="display:flex;align-items:flex-end;gap:10px"><div style="text-align:center"><div style="font-size:44px;line-height:1">😵‍💫</div><svg class="person"><use href="#person"/></svg><div class="h" style="font-size:20px;color:var(--muted)">Bạn</div></div></div>
+      <div class="stamp" style="right:40px;bottom:36px">Review không nổi</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="hl"><span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span></span>
+<span class="hl"><span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span></span><div class="tree-note">Plan đúng nhưng code cả feature một lần: không ai review nổi, lỗi lọt qua.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">Nhóm code · Task</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">
+        <div style="display:flex;flex-direction:column;gap:6px"><div class="mono" style="font-size:17px;color:var(--accent)">📄 api-spec.md · BE · B3</div>
+          <div class="chk"><i></i>Nhóm 1 · áp mã<small>POST</small></div><div class="down">↓</div>
+          <div class="chk"><i></i>Nhóm 2 · gỡ mã<small>DELETE</small></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><div class="mono" style="font-size:17px;color:var(--accent)">📄 ui-spec.md · FE · F3</div>
+          <div class="chk"><i></i>T01 · ô nhập mã<small>Chờ API</small></div><div class="down">↓</div>
+          <div class="chk"><i></i>T02 · tổng tiền<small>Chờ API</small></div></div>
+      </div>
+      <div class="h" style="font-size:30px;color:var(--y);text-align:center;margin-top:18px">BE: 1 nhóm (1–3 API) / lần · FE: 1 màn hình / lần · mỗi lần 1 PR</div>
+      <div class="h" style="font-size:22px;color:var(--muted);text-align:center">FE không chờ BE: T01 code với mock theo api-spec, nối API thật ở F4</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span>
+<span class="hl"><span class="n">④</span> │   [ ] Nhóm 1  [ ] Nhóm 2</span>
+<span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span>
+<span class="hl"><span class="n">④</span> │   [ ] T01  [ ] T02</span><div class="tree-note">Không có tasks.md: nhóm code nằm trong api-spec, task Txx nằm trong ui-spec.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">B3 · F3 · test trước</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="h" style="font-size:34px;color:var(--y)">🧪 TEST TRƯỚC · CODE SAU</div>
+      <div class="card"><div class="ch">📄 coupon.test.ts</div><div class="cb" style="padding:6px 16px">
+        <div class="test"><b>✓</b>test('<span class="s2">TC01 300k, mã 10% → 270k</span>')</div>
+        <div class="test"><b>✓</b>test('<span class="s2">TC02 2 mã → không cộng dồn</span>')</div>
+        <div class="test"><b>✓</b>test('<span class="s2">TC03 mã đã dùng → từ chối (R-02)</span>')</div></div></div>
+      <div class="h" style="font-size:30px;color:var(--stop)">🔴 chưa chạy, chưa xanh = chưa xong</div>
+      <div style="display:flex;align-items:center;gap:22px"><svg class="robot" ><use href="#robot"/></svg><div class="bub"><span style="text-decoration:line-through;text-decoration-color:var(--stop);text-decoration-thickness:4px">Xong</span> rồi!</div>
+        <div class="bub g" style="font-size:28px;color:var(--done);margin-left:auto">✅ test xanh + lệnh + kết quả = Đã code</div></div>
+      <div class="h" style="font-size:22px;color:var(--muted)">Rồi S3 review ở session mới → review.md · đạt thì B4 viết fe-spec.md → F4 nối API thật</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span>
+<span class="n">④</span> │   <span class="g">[x]</span> Nhóm 1  <span class="g">[x]</span> Nhóm 2
+<span class="hl"><span class="n">⑤</span> │   <span class="k">TC01–TC06</span> <span class="g">✓ ✓ ✓</span></span>
+<span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span>
+<span class="n">④</span> │   <span class="g">[x]</span> T01  <span class="g">[x]</span> T02
+<span class="hl"><span class="n">⑤</span> │   <span class="k">UT01–UT05</span> <span class="g">✓ ✓ ✓</span></span>
+<span class="hl"><span class="n">⑤</span> ├─ <span class="f">review.md</span>     <span class="s">S3 · Đạt</span></span>
+<span class="hl"><span class="n">⑤</span> └─ <span class="f">fe-spec.md</span>    <span class="s">B4 → FE</span></span><div class="tree-note">Test case TCxx / UTxx có sẵn trong plan đã duyệt. Viết test, thấy fail, rồi mới code.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl"><span class="bad">Sự cố · lệch spec</span> <span style="color:var(--muted)">→ cần</span> nguồn sự thật</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:14px"><div style="width:70px;height:70px;border:3px solid var(--ink);border-top:14px solid #e08a3c;border-radius:10px;display:grid;place-items:center;font:400 28px var(--f-hand)">+6</div><span class="h" style="font-size:34px;color:var(--muted)">6 tháng sau</span></div>
+        <div class="bub">💬 giảm cả phí ship</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">
+        <div class="card cy"><div class="ch">📄 spec.md</div><div class="cb"><span class="h" style="font-size:24px;background:rgba(245,200,76,.18);padding:2px 8px;border-radius:6px">R-01 mã -10% trừ vào tiền hàng</span><br><span class="h" style="font-size:20px;color:var(--muted)">✓ R-03 không cộng dồn</span></div></div>
+        <div class="card cp"><div class="ch">📄 code</div><div class="cb mono" style="font-size:17px">applyCoupon(cart)<br><span style="color:var(--stop)">+ giảm cả phí ship</span></div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px"><svg class="robot" ><use href="#robot-meh"/></svg><span class="h" style="font-size:26px;color:var(--y)">AI sửa thẳng code, spec vẫn nói điều cũ…</span></div>
+      <div class="stamp" style="right:30px;bottom:24px">Lệch spec</div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="hlr"><span class="n">①</span> ├─ <span class="f">spec.md</span>       <span class="s">S1</span></span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span>
+<span class="n">④</span> │   <span class="g">[x]</span> Nhóm 1  <span class="g">[x]</span> Nhóm 2
+<span class="hl"><span class="n">⑤</span> │   <span class="k">TC01–TC06</span> <span class="g">✓ ✓ ✓</span></span>
+<span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span>
+<span class="n">④</span> │   <span class="g">[x]</span> T01  <span class="g">[x]</span> T02
+<span class="hl"><span class="n">⑤</span> │   <span class="k">UT01–UT05</span> <span class="g">✓ ✓ ✓</span></span>
+<span class="hl"><span class="n">⑤</span> ├─ <span class="f">review.md</span>     <span class="s">S3 · Đạt</span></span>
+<span class="hl"><span class="n">⑤</span> └─ <span class="f">fe-spec.md</span>    <span class="s">B4 → FE</span></span><div class="tree-note">Code và tài liệu nói hai điều khác nhau: lần sau AI đọc spec sẽ làm sai tiếp.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">Nguồn sự thật</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div style="display:flex;gap:34px;align-items:center">
+        <div class="chain-v"><div class="cv king">👑 spec.md</div><div class="ar">↓</div><div class="cv">api-spec · ui-spec</div><div class="ar">↓</div><div class="cv">test · TCxx · UTxx</div><div class="ar">↓</div><div class="cv">code</div></div>
+        <div style="position:relative;flex:1;display:flex;flex-direction:column;gap:20px">
+          <div class="stamp gold" style="position:static;align-self:flex-start;transform:rotate(-4deg)">Nguồn sự thật</div>
+          <div class="bub">đổi yêu cầu? ✏️ chạy <b>S1</b> với CR<small>sửa spec.md trước → B2 (Cần sửa) → B3 → S3 → B4 → F2 (Cần sửa) → F3 → S3 · leader duyệt lại phần đổi</small></div>
+          <div class="h" style="font-size:30px"><span style="color:var(--stop)">✗</span> <span class="strike">spec ← code</span></div>
+          <div class="h" style="font-size:30px;color:var(--done)">✓ code ← spec</div>
+        </div>
+      </div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="hl"><span class="n">⑥</span> ├─ <span class="f">spec.md</span>  <span class="y">👑 nguồn sự thật</span></span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="hl"><span class="n">⑥</span> │   <span class="k">R-04</span> giảm cả phí ship <span class="s">← CR</span></span>
+<span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span>
+<span class="n">④</span> │   <span class="g">[x]</span> Nhóm 1  <span class="g">[x]</span> Nhóm 2
+<span class="n">⑤</span> │   <span class="k">TC01–TC06</span> <span class="g">✓ ✓ ✓</span>
+<span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span>
+<span class="n">④</span> │   <span class="g">[x]</span> T01  <span class="g">[x]</span> T02
+<span class="n">⑤</span> │   <span class="k">UT01–UT05</span> <span class="g">✓ ✓ ✓</span>
+<span class="n">⑤</span> ├─ <span class="f">review.md</span>     <span class="s">S3 · Đạt</span>
+<span class="n">⑤</span> └─ <span class="f">fe-spec.md</span>    <span class="s">B4 → FE</span><div class="tree-note">CR “giảm cả phí ship” thành R-04 trong spec trước, rồi mới tới plan, test, code.</div></div>
+  </div>
+</section>
+
+<section class="slide story">
+  <div class="st-top"><div class="st-lbl">Spec-driven development</div></div>
+  <div class="st-grid">
+    <div class="scene">
+
+      <div class="grid2" style="gap:16px">
+        <div class="sumbox"><span class="k2">spec.md</span> = <span class="v">cái gì</span><small>S1 · luật R-xx, câu hỏi Qxx cho PM</small></div>
+        <div class="sumbox"><span class="k2">api-spec · ui-spec</span> = <span class="v">thế nào</span><small>B2 / F2 · contract, DB, component</small></div>
+        <div class="sumbox"><span class="k2">Nhóm · Txx</span> = <span class="v">chia nhỏ</span><small>trong api-spec / ui-spec · mỗi lần một PR</small></div>
+        <div class="sumbox"><span class="k2">TCxx · UTxx · review.md</span> = <span class="v">kiểm tra</span><small>B3 / F3 test trước · S3 review session mới</small></div>
+      </div>
+      <div class="card" style="align-self:center;padding:10px 22px"><span class="h" style="font-size:24px">🧰 GitHub Spec Kit, Superpowers: các bước gần như vậy · dev flow này chia thành <span style="color:var(--y)">15 prompt nhỏ</span> cho BE + FE</span></div>
+      <div class="grid2" style="gap:24px">
+        <div class="bub g" style="text-align:center;font-size:30px;color:var(--done)">⏱ 5 phút viết spec ✅</div>
+        <div class="bub r" style="text-align:center;font-size:30px"><span class="strike">📅 5 ngày ngồi sửa</span> 🔧</div>
+      </div>
+    </div>
+    <div class="tree"><span class="t0">📁 docs/specs/ma-giam-gia/</span>
+<span class="hl"><span class="n">⑥</span> ├─ <span class="f">spec.md</span>  <span class="y">👑 nguồn sự thật</span></span>
+<span class="n">①</span> │   <span class="k">R-01</span> <span class="y">300.000đ</span>, mã <span class="y">-10%</span> → <span class="y">270.000đ</span>
+<span class="n">①</span> │   <span class="k">R-02</span> mỗi mã chỉ dùng 1 lần <span class="s">← BD</span>
+<span class="n">②</span> │   <span class="k">R-03</span> <span class="g">✓ không cộng dồn</span> <span class="s">← Q01</span>
+<span class="hl"><span class="n">⑥</span> │   <span class="k">R-04</span> giảm cả phí ship <span class="s">← CR</span></span>
+<span class="n">③</span> ├─ <span class="f">api-spec.md</span>   <span class="s">B2 · contract · DB</span>
+<span class="n">④</span> │   <span class="g">[x]</span> Nhóm 1  <span class="g">[x]</span> Nhóm 2
+<span class="n">⑤</span> │   <span class="k">TC01–TC06</span> <span class="g">✓ ✓ ✓</span>
+<span class="n">③</span> ├─ <span class="f">ui-spec.md</span>    <span class="s">F2 · màn hình</span>
+<span class="n">④</span> │   <span class="g">[x]</span> T01  <span class="g">[x]</span> T02
+<span class="n">⑤</span> │   <span class="k">UT01–UT05</span> <span class="g">✓ ✓ ✓</span>
+<span class="n">⑤</span> ├─ <span class="f">review.md</span>     <span class="s">S3 · Đạt</span>
+<span class="n">⑤</span> └─ <span class="f">fe-spec.md</span>    <span class="s">B4 → FE</span><div class="tree-note"><b style="color:var(--accent)">fe-spec.md</b> = bàn giao: BE viết từ code thật để FE nối API.</div></div>
+  </div>
+</section>
+
+<!-- ============ 2. SUPERPOWERS ============ -->
+<section class="slide">
+  <div class="head"><div class="eyebrow">Cảm hứng · Superpowers</div><h2 style="max-width:none">Giữ kỷ luật của Superpowers, nhưng chạy theo từng task nhỏ</h2></div>
+  <div class="body">
+    <div class="grid2" style="grid-template-columns:1.4fr 1fr;gap:24px">
+      <table class="tight">
+        <tr><th style="width:46%;padding:8px 12px">Skill Superpowers</th><th style="padding:8px 12px">Thành bước nào ở đây</th></tr>
+        <tr><td class="mono" style="font-size:14px;padding:8px 12px">brainstorming</td><td style="font-size:16px;padding:8px 12px"><b>S1</b> · hỏi PM bằng <code>Qxx</code> kèm 2–3 phương án, chat tóm “Cách hiểu”</td></tr>
+        <tr><td class="mono" style="font-size:14px;padding:8px 12px">writing-plans</td><td style="font-size:16px;padding:8px 12px"><b>B2 / F2</b> · plan có task, file dự kiến, test case <code>TCxx</code> / <code>UTxx</code></td></tr>
+        <tr><td class="mono" style="font-size:14px;padding:8px 12px">test-driven-development</td><td style="font-size:16px;padding:8px 12px"><b>code-rules</b> · viết test, thấy fail, rồi mới code</td></tr>
+        <tr><td class="mono" style="font-size:14px;padding:8px 12px">systematic-debugging</td><td style="font-size:16px;padding:8px 12px"><b>code-rules</b> · test fail thì đi 4 bước tìm gốc, 3 lần thì dừng</td></tr>
+        <tr><td class="mono" style="font-size:14px;padding:8px 12px">verification-before-completion</td><td style="font-size:16px;padding:8px 12px"><b>code-rules</b> · “xong” phải kèm lệnh vừa chạy + kết quả</td></tr>
+        <tr><td class="mono" style="font-size:14px;padding:8px 12px">subagent-driven-development</td><td style="font-size:16px;padding:8px 12px"><b>Mỗi bước một session mới</b> · B3 một nhóm, F3 một màn hình</td></tr>
+        <tr><td class="mono" style="font-size:14px;border:0;padding:8px 12px">requesting / receiving-code-review</td><td style="font-size:16px;border:0;padding:8px 12px"><b>S3</b> review ở session mới · bước code được <b>Phản biện</b></td></tr>
+      </table>
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div class="panel"><h3>Superpowers</h3><p class="sm16">Bộ skill cài vào agent. Agent tự nhận ra lúc nào dùng skill nào và đi liền từ brainstorm, plan, code tới review trong một phiên làm việc dài.</p></div>
+        <div class="panel acc"><h3>Dev flow này</h3>
+          <ul class="clean tightlist sm16" style="margin-top:8px">
+            <li>Mỗi skill thành <b>một prompt nhỏ</b>, người chạy từng bước</li>
+            <li>Mỗi bước một session mới, kết quả nằm trong file</li>
+            <li>Leader duyệt giữa các bước, không chỉ duyệt ở cuối</li>
+            <li>Thêm phần cho team: BD + Figma + PM, contract BE–FE, FE song song, CR</li>
+          </ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">cảm hứng: Superpowers</span></div>
+</section>
+
+<!-- ============ 4. OVERVIEW ============ -->
+<section class="slide">
+  <div class="head"><div class="eyebrow">Bức tranh tổng</div><h2>Hai nhánh BE và FE đi chung một khung, chung một file spec</h2></div>
+  <div class="body" style="gap:22px">
+    <div class="lanes" style="grid-template-columns:44px repeat(7,1fr)">
+      <div></div>
+      <div class="lh">Base</div><div class="lh">Conventions</div><div class="lh">Spec</div><div class="lh">Plan</div><div class="lh">Test + Code</div><div class="lh">Review</div><div class="lh">Bàn giao</div>
+      <div class="ll">BE</div>
+      <div class="lnode"><span class="n">S0 + B0</span><span class="t">Luật chung, luật BE</span><span class="f">CLAUDE.md</span></div>
+      <div class="lnode"><span class="n">B1</span><span class="t">Đọc code BE</span><span class="f">conventions.md</span></div>
+      <div class="lnode shared"><span class="n">S1</span><span class="t">Spec nghiệp vụ</span><span class="d">Một file cho cả BE và FE. Sơ đồ luồng S2 là tuỳ chọn.</span><span class="f" style="margin-top:6px">spec.md</span></div>
+      <div class="lnode"><span class="n">B2</span><span class="t">API spec</span><span class="f">api-spec.md</span></div>
+      <div class="lnode"><span class="n">B3</span><span class="t">Migration, test, code API</span><span class="f">code + test</span></div>
+      <div class="lnode"><span class="n">S3</span><span class="t">Review nhóm endpoint</span><span class="f">review.md</span></div>
+      <div class="lnode"><span class="n">B4</span><span class="t">Tài liệu cho FE</span><span class="f">fe-spec.md</span></div>
+      <div class="ll">FE</div>
+      <div class="lnode"><span class="n">S0 + F0</span><span class="t">Luật chung, luật FE</span><span class="f">CLAUDE.md</span></div>
+      <div class="lnode"><span class="n">F1</span><span class="t">Đọc code FE</span><span class="f">fe-conventions.md</span></div>
+      <div class="lnode"><span class="n">F2</span><span class="t">UI spec</span><span class="f">ui-spec.md</span></div>
+      <div class="lnode"><span class="n">F3</span><span class="t">Test, code UI (mock nếu chờ API)</span><span class="f">code + test</span></div>
+      <div class="lnode"><span class="n">S3</span><span class="t">Review task</span><span class="f">review.md</span></div>
+      <div class="lnode"><span class="n">F4 → S3</span><span class="t">Nối API thật khi B4 xong</span><span class="f">code + test</span></div>
+    </div>
+    <div class="grid3">
+      <div class="panel"><h3>Người giữ mọi cổng</h3><p class="sm16">Team xác nhận B1 / F1. PM trả lời câu hỏi. Leader duyệt spec, API spec, UI spec. Reviewer duyệt PR sau khi S3 đạt.</p></div>
+      <div class="panel"><h3>Mỗi bước, một session mới</h3><p class="sm16">Agent đọc lại từ file, không dựa vào chat cũ. Review ở session mới để không bị bước code dẫn dắt.</p></div>
+      <div class="panel"><h3>Chạy lại được</h3><p class="sm16">File đã có thì agent chỉ cập nhật phần liên quan. ID đã cấp (<code>R-xx</code>, <code>Qxx</code>, <code>TCxx</code>…) không đánh số lại.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">README.md</span></div>
+</section>
+
+<!-- ============ 5. ONE STEP ============ -->
+<section class="slide">
+  <div class="head"><div class="eyebrow">Cách chạy một bước</div><h2>Một bước = một prompt, một session, một file</h2></div>
+  <div class="body">
+    <div class="grid2" style="grid-template-columns:1fr 1.25fr;gap:28px">
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+        <div class="panel"><h3>Prompt nào cũng 3 phần</h3>
+          <ol class="steps sm16" style="margin-top:8px">
+            <li><b>Input</b> bắt buộc / tuỳ chọn. Thiếu bắt buộc → agent dừng, hỏi</li>
+            <li><b>Xử lý</b> các bước theo thứ tự, kèm điểm dừng</li>
+            <li><b>Output</b> file ghi ra + tóm tắt trong chat</li>
+          </ol>
+          <p class="sm16" style="margin-top:10px">Copy nguyên khối, thay mọi <code>[...]</code>, input không dùng thì xoá dòng hoặc ghi <code>(không có)</code>.</p></div>
+        <div class="file"><div class="fh"><span>Cổng duyệt · dòng đầu file</span><span class="muted xs">spec · api-spec · ui-spec</span></div>
+<div class="fb" style="white-space:pre-wrap"><span class="c">Agent ghi xong:</span>
+<span class="k">Trạng thái duyệt:</span> Nháp — 12/11, contract + DB
+<span class="c">Leader duyệt, tự sửa thành:</span>
+<span class="k">Trạng thái duyệt:</span> Đã review — Lan, 13/11</div></div>
+        <p class="xs muted">Agent không tự ghi “Đã review”. Bước sau thấy file chưa duyệt thì dừng.</p>
+      </div>
+      <div class="file"><div class="fh"><span>Tài liệu sinh ra · mỗi file trả lời một câu hỏi</span></div>
+        <table class="tight">
+          <tr><th>File</th><th>Bước</th><th>Trả lời</th></tr>
+          <tr><td class="k" style="font-size:15px;padding:8px 12px">spec.md</td><td class="mono" style="font-size:13px;padding:8px 10px;white-space:nowrap">S1</td><td style="font-size:16px;padding:8px 12px">Feature cần làm gì: màn hình, luồng, luật <code>R-xx</code>, câu hỏi <code>Qxx</code></td></tr>
+          <tr><td class="k" style="font-size:15px;padding:8px 12px">api-spec.md</td><td class="mono" style="font-size:13px;padding:8px 10px;white-space:nowrap">B2 · B3</td><td style="font-size:16px;padding:8px 12px">Plan BE: contract, thay đổi DB, test case <code>TCxx</code>, nhóm code, trạng thái endpoint</td></tr>
+          <tr><td class="k" style="font-size:15px;padding:8px 12px">fe-spec.md</td><td class="mono" style="font-size:13px;padding:8px 10px;white-space:nowrap">B4</td><td style="font-size:16px;padding:8px 12px">FE gọi API thế nào: JSON mẫu, type, lỗi. Viết từ code thật</td></tr>
+          <tr><td class="k" style="font-size:15px;padding:8px 12px">ui-spec.md</td><td class="mono" style="font-size:13px;padding:8px 10px;white-space:nowrap">F2–F4</td><td style="font-size:16px;padding:8px 12px">Plan FE: component, state, task <code>Txx</code>, test case <code>UTxx</code></td></tr>
+          <tr><td class="k" style="font-size:15px;padding:8px 12px">review.md</td><td class="mono" style="font-size:13px;padding:8px 10px;white-space:nowrap">S3</td><td style="font-size:16px;padding:8px 12px">Code đã đúng tài liệu chưa: phát hiện <code>RVxx</code> + mức độ</td></tr>
+          <tr><td class="k" style="font-size:15px;padding:8px 12px;border:0">docs/ai/*</td><td class="mono" style="font-size:13px;padding:8px 10px;white-space:nowrap;border:0">B1 · F1</td><td style="font-size:16px;padding:8px 12px;border:0">Dự án viết code kiểu gì: conventions, fe-conventions, code-rules</td></tr>
+        </table>
+        <p class="xs muted" style="padding:8px 14px 10px">5 file đầu nằm ở <code>docs/specs/&lt;feature&gt;/</code>, giống nhau ở repo BE và FE.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">README.md</span></div>
+</section>
+
+<!-- ============ 6. SETUP ============ -->
+<section class="slide" data-step="S0 B0 F0 B1 F1">
+  <div class="head"><div class="eyebrow">Chuẩn bị · Một lần mỗi repo</div><h2>Cài luật cho agent, rồi cho agent đọc code để học convention</h2></div>
+  <div class="body" style="gap:16px">
+    <div class="grid3" style="align-items:stretch">
+      <div class="panel acc"><h3>S0 + B0 / F0 <span class="pill">CLAUDE.md</span></h3>
+        <ul class="clean tightlist sm16" style="margin-top:10px">
+          <li>Chung: chỉ làm bước được giao, nói về code kèm <code>file:dòng</code>, thiếu nghiệp vụ thì ghi <code>Qxx</code></li>
+          <li>BE: không tự đổi API / schema đã chốt, không thêm thư viện</li>
+          <li>FE: không sửa phần BE, dùng component có sẵn, đủ trạng thái UI</li>
+          <li>Thêm nguyên văn, không xoá quy tắc cũ; mâu thuẫn thì team chọn</li>
+        </ul></div>
+      <div class="panel"><h3>code-rules <span class="pill">docs/ai/</span></h3>
+        <ul class="clean tightlist sm16" style="margin-top:10px">
+          <li>Một file riêng, chỉ bước code (B3, F3, F4) và review (S3) đọc</li>
+          <li>Test trước code sau · test fail thì tìm gốc · có bằng chứng mới báo xong</li>
+          <li>Chi tiết ở slide “Test + Code”</li>
+        </ul></div>
+      <div class="panel"><h3>B1 / F1 <span class="pill">conventions</span></h3>
+        <ul class="clean tightlist sm16" style="margin-top:10px">
+          <li>Đọc trọn 2–3 endpoint / màn hình điển hình, từ route tới test</li>
+          <li>Chỉ ghi điều thấy trong code, kèm <code>file:dòng</code></li>
+          <li>Đề xuất “Quy tắc team” gắn <code>(?)</code>: agent được chạy lệnh gì, DB riêng, cách mock</li>
+          <li>Lỗi đặc thù về sau → ghi “Bẫy đã gặp”, không sửa prompt</li>
+        </ul></div>
+    </div>
+    <div class="after" style="margin-top:0"><b>Thứ tự</b><span>Repo BE: S0 → B0 → code-rules → <b style="color:var(--ink)">mở session mới</b> → B1. Repo FE: S0 → F0 → code-rules → session mới → F1. Chung repo: S0 → B0 → F0 → code-rules. Agent chỉ đọc <code>CLAUDE.md</code> lúc mở session.</span></div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">S0 · B0/F0 · B1/F1</span></div>
+</section>
+
+<!-- ============ 7. SPEC ============ -->
+<section class="slide" data-step="S1 S2">
+  <div class="head"><div class="eyebrow">Bước S1 · Spec nghiệp vụ · một file cho cả BE và FE<span class="sp">brainstorming</span></div><h2>Biến Basic design và Figma thành luật rõ ràng, chỗ thiếu thì hỏi PM</h2></div>
+  <div class="body">
+    <div class="grid2" style="grid-template-columns:1fr 1.15fr;gap:26px">
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <ul class="clean sm16">
+          <li><b>Input:</b> feature, Basic design, Figma (+ CR, câu trả lời PM).</li>
+          <li>Nghiệp vụ từ BD, màn hình từ Figma. Code / spec cũ đã trả lời thì ghi hiện trạng.</li>
+          <li>Hai nguồn lệch hoặc thiếu → <code>Qxx</code> kèm 2–3 phương án và hệ quả, không tự chọn.</li>
+          <li>Rà ca hay sót: bấm hai lần, hai người cùng sửa, không đủ quyền, dữ liệu cũ.</li>
+          <li>Chỉ viết nghiệp vụ: chưa có API, bảng DB hay component (B2, F2 làm).</li>
+          <li>Chat có <b>“Cách hiểu”</b> 5–8 dòng để bạn sửa nếu hiểu sai.</li>
+        </ul>
+        <div class="after" style="margin-top:4px"><b>Sau đó</b><span>Gửi Q cho PM → dán câu trả lời, chạy lại S1 → leader duyệt. Cần sơ đồ luồng thì chạy S2 (tuỳ chọn).</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="file"><div class="fh"><span>spec.md · Luật</span><span class="muted xs">ví dụ</span></div>
+          <table class="tight"><tr><th>ID</th><th>Nội dung</th><th>Nguồn</th></tr>
+            <tr><td class="mono">R-01</td><td>Mã giảm theo %, trừ vào tiền hàng</td><td>BD 4.2</td></tr>
+            <tr><td class="mono">R-02</td><td>Mỗi mã chỉ dùng 1 lần</td><td>BD 4.3</td></tr>
+            <tr><td class="mono" style="border:0">R-03</td><td style="border:0">Không cộng dồn hai mã</td><td style="border:0">Q01</td></tr>
+          </table></div>
+        <div class="file"><div class="fh"><span>spec.md · Câu hỏi</span><span class="muted xs">ví dụ</span></div>
+          <table class="tight"><tr><th>ID</th><th>Câu hỏi</th><th>Chặn</th><th>Ảnh hưởng</th><th>Trạng thái</th></tr>
+            <tr><td class="mono">Q01</td><td>Hai mã cộng dồn?</td><td>Có</td><td>API/DB</td><td><span class="pill done">Đã trả lời</span></td></tr>
+            <tr><td class="mono" style="border:0">Q02</td><td style="border:0">Giỏ trống có ô nhập mã?</td><td style="border:0">Có</td><td style="border:0">UI</td><td style="border:0"><span class="pill fix">Mở</span></td></tr>
+          </table></div>
+        <p class="xs muted">Q trả lời → thành R. Chặn API/DB → BE chưa sang B2. Chặn chỉ UI (Q02) → F2 vẫn chạy, task gắn “Chờ Q02”.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">S1 · S2</span></div>
+</section>
+
+<!-- ============ 8. PLAN ============ -->
+<section class="slide" data-step="B2 F2">
+  <div class="head"><div class="eyebrow">Bước B2 · F2 · Plan của từng nhánh<span class="sp">writing-plans</span></div><h2>Lập plan đủ chi tiết để bước code chỉ việc làm theo</h2></div>
+  <div class="body" style="gap:16px">
+    <div class="grid2">
+      <div class="panel"><h3>B2 · <code>api-spec.md</code></h3>
+        <p class="xs muted" style="margin:2px 0 8px">Khi spec đã duyệt, hết câu chặn về API/DB</p>
+        <ul class="clean tightlist sm16">
+          <li>Tìm API có sẵn để <b>Dùng lại</b> / <b>Sửa</b> trước khi tạo mới</li>
+          <li>Sửa API dùng chung, không tương thích ngược → <span class="stop">dừng</span></li>
+          <li>Contract từng endpoint theo format của conventions</li>
+          <li>Ma trận <code>R</code> → endpoint, thay đổi DB, test case <code>TCxx</code></li>
+          <li>Chia nhóm code 1–3 endpoint kèm file dự kiến</li>
+        </ul></div>
+      <div class="panel"><h3>F2 · <code>ui-spec.md</code></h3>
+        <p class="xs muted" style="margin:2px 0 8px">Khi spec đã duyệt, không cần chờ BE</p>
+        <ul class="clean tightlist sm16">
+          <li>Tìm route, component, hook có sẵn để dùng lại</li>
+          <li>Mỗi màn hình: component, state, form, gọi API, trạng thái UI</li>
+          <li>Field, lỗi từ fe-spec; chưa có thì api-spec + “Chờ API”</li>
+          <li>Figma lệch spec → thêm Q, task gắn “Chờ Qxx”</li>
+          <li>Chia task <code>Txx</code>, test case <code>UTxx</code> cho từng task</li>
+        </ul></div>
+    </div>
+    <div class="grid3">
+      <div class="panel acc" style="padding:14px 18px"><p class="sm16"><b>Quyết định thiết kế:</b> nhiều cách làm → 2–3 phương án, đánh đổi, lý do chọn.</p></div>
+      <div class="panel acc" style="padding:14px 18px"><p class="sm16"><b>Test case viết sẵn</b> + 5 điểm dễ sót. Leader duyệt cùng contract.</p></div>
+      <div class="panel stopbg" style="padding:14px 18px"><p class="sm16"><b>Không viết code</b>, không migration. File “Nháp” chờ leader duyệt.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">B2 · F2</span></div>
+</section>
+
+<!-- ============ 9. TEST + CODE ============ -->
+<section class="slide" data-step="B3 F3 F4">
+  <div class="head" style="margin-bottom:22px"><div class="eyebrow">Bước B3 · F3 · F4 · mỗi lần một nhóm / màn hình<span class="sp">test-driven-development · systematic-debugging · verification</span></div><h2>Viết test, thấy fail, rồi mới code</h2></div>
+  <div class="body" style="gap:16px">
+    <div class="flow mini" style="grid-template-columns:repeat(5,1fr)">
+      <div class="fnode"><span class="t">A · Chuẩn bị</span><span class="d">B3: migration có rollback, chỉ theo mục DB đã duyệt. F3: đọc màn hình mẫu + Figma.</span></div>
+      <div class="fnode"><span class="t">B · Test trước</span><span class="d">Viết từ <code>TCxx</code> / <code>UTxx</code>. Chạy: phải fail ở assertion.</span></div>
+      <div class="fnode"><span class="t">C · Code</span><span class="d">Đúng contract / ui-spec. Task “Chờ API”: mock ở lớp gọi API.</span></div>
+      <div class="fnode"><span class="t">D · Kiểm tra</span><span class="d">Test pass, build, lint, bộ test chung. F3: so Figma nếu được chạy dev server.</span></div>
+      <div class="fnode"><span class="t">E · Trạng thái</span><span class="d"><span class="pill done" style="font-size:12px;padding:1px 8px">Đã code</span> + cột Kiểm tra: lệnh, kết quả, ngày.</span></div>
+    </div>
+    <div class="grid3" style="align-items:stretch">
+      <div class="panel" style="padding:16px 20px"><h3>Test trước, code sau</h3>
+        <ul class="clean tightlist sm16" style="margin-top:8px">
+          <li>Chưa code mà test pass → test sai</li>
+          <li>Khung chỉ gồm khai báo, không logic</li>
+          <li>Lỡ code trước test → xoá, làm lại</li>
+        </ul></div>
+      <div class="panel" style="padding:16px 20px"><h3>Test fail: tìm gốc</h3>
+        <ul class="clean tightlist sm16" style="margin-top:8px">
+          <li>Tái hiện → khoanh vùng → một giả thuyết mỗi lần → sửa ở gốc</li>
+          <li>Không retry, tăng timeout, nới assertion</li>
+        </ul>
+        <p style="margin-top:8px"><span class="stop">Cùng lỗi 3 lần: dừng</span></p></div>
+      <div class="panel" style="padding:16px 20px"><h3>Có bằng chứng mới xong</h3>
+        <ul class="clean tightlist sm16" style="margin-top:8px">
+          <li>“Pass”, “đã sửa” kèm lệnh vừa chạy</li>
+          <li>Kết quả cũ, “nhìn đúng” không tính</li>
+          <li>Chưa chạy được → ghi “chưa kiểm tra”</li>
+        </ul></div>
+    </div>
+    <p class="xs muted"><b>F4</b> = nối API thật khi BE xong B4: cập nhật test theo fe-spec, bỏ mock, gỡ “Chờ API”. <b>Sửa lỗi</b> (input <code>Sửa lỗi: RVxx</code> / bug QA): mỗi lỗi một test tái hiện fail trước, rồi sửa đúng nguyên nhân.</p>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">B3 · F3 · F4</span></div>
+</section>
+
+<!-- ============ 10. REVIEW + HANDOFF ============ -->
+<section class="slide" data-step="S3 B4">
+  <div class="head"><div class="eyebrow">Bước S3 · B4 · Review rồi bàn giao<span class="sp">requesting / receiving-code-review</span></div><h2>Một agent khác review ở session mới, rồi BE viết tài liệu cho FE từ code thật</h2></div>
+  <div class="body" style="gap:16px">
+    <div class="grid2" style="grid-template-columns:1.25fr 1fr;gap:22px">
+      <div class="panel"><h3>S3 · Review <span class="pill">review.md</span></h3>
+        <ul class="clean tightlist sm16" style="margin-top:8px">
+          <li>Không sửa code, không tin báo cáo: kết luận từ diff, file, lệnh tự chạy</li>
+          <li>Đúng tài liệu: từng dòng contract / ui-spec → <code>file:dòng</code> → Đủ / Thiếu / Khác / Thừa</li>
+          <li>Chất lượng: mỗi <code>TCxx</code> / <code>UTxx</code> có test thật, đúng conventions</li>
+          <li><b>Review nhóm</b> trước PR · <b>review cả feature</b> trước merge</li>
+          <li>Mức: Nghiêm trọng · Quan trọng · Nhỏ. Hai mức đầu đóng hết mới “Đạt”</li>
+        </ul></div>
+      <div class="panel"><h3>B4 · Tài liệu cho FE <span class="pill">fe-spec.md</span></h3>
+        <ul class="clean tightlist sm16" style="margin-top:8px">
+          <li>Chỉ endpoint đã review đạt</li>
+          <li>Đọc code thật; khác api-spec thì viết theo code và báo</li>
+          <li>Ngôn ngữ của FE: JSON mẫu, type, cách hiện từng lỗi. Không bịa field</li>
+          <li>Đủ API của mỗi màn hình, kể cả API “Dùng lại”</li>
+          <li>Lần cập nhật: FE chỉ cần đọc “Lịch sử thay đổi”</li>
+        </ul></div>
+    </div>
+    <div>
+      <div class="lane" style="padding:9px 0;grid-template-columns:230px 1fr"><div class="lt">Phát hiện RV</div>
+        <div class="chain"><span class="pill fix">Mở</span><span class="by">B3 / F3 <code style="font-size:11px">Sửa lỗi: RVxx</code></span><span class="pill todo">Đã sửa</span><span class="by">S3 chạy lại</span><span class="pill done">Đã xác nhận</span></div></div>
+      <div class="lane" style="padding:9px 0;grid-template-columns:230px 1fr;border-bottom:0"><div class="lt">Bước code không đồng ý</div>
+        <div class="chain"><span class="pill fix">Mở</span><span class="by">B3 / F3</span><span class="pill drop">Phản biện + lý do</span><span class="by">S3 / leader</span><span class="pill">Rút lại</span><span class="muted xs">hoặc</span><span class="pill fix">Mở lại</span></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">S3 · B4</span></div>
+</section>
+
+<!-- ============ 11. PARALLEL + STATES ============ -->
+<section class="slide" data-step="F2 F3 F4">
+  <div class="head" style="margin-bottom:20px"><div class="eyebrow">FE song song · Sổ trạng thái</div><h2>FE không chờ API; ghi chú “Chờ…” nhắc bước sau còn việc gì</h2></div>
+  <div class="body" style="gap:14px">
+    <div class="lanes" style="grid-template-columns:44px 1.1fr repeat(5,1fr)">
+      <div class="ll">BE</div>
+      <div class="lnode shared"><span class="n">S1</span><span class="t">spec.md đã duyệt</span></div>
+      <div class="lnode"><span class="n">B2</span><span class="t">api-spec.md</span></div>
+      <div class="lnode"><span class="n">B3</span><span class="t">Code API</span></div>
+      <div class="lnode"><span class="n">S3</span><span class="t">Review</span></div>
+      <div class="lnode"><span class="n">B4</span><span class="t">fe-spec.md</span></div>
+      <div class="lnode none"></div>
+      <div class="ll">FE</div>
+      <div class="lnode"><span class="n">F2</span><span class="t">ui-spec.md</span></div>
+      <div class="lnode"><span class="n">F3</span><span class="t">Code UI, mock theo api-spec</span></div>
+      <div class="lnode"><span class="n">S3</span><span class="t">Review</span></div>
+      <div class="lnode ghost">chờ fe-spec<br>của endpoint đó</div>
+      <div class="lnode"><span class="n">F4 → S3</span><span class="t">Bỏ mock, nối API thật</span></div>
+    </div>
+    <div class="grid3" style="gap:14px">
+      <div class="panel stopbg" style="padding:14px 18px"><div class="mono" style="font-weight:600;color:var(--stop)">Chờ Qxx</div><p class="sm16">Còn phụ thuộc câu hỏi chặn. B3 / F3 chưa code. B2 / F2 ghi và gỡ khi PM trả lời.</p></div>
+      <div class="panel acc" style="padding:14px 18px"><div class="mono" style="font-weight:600;color:var(--accent)">Chờ API: &lt;endpoint&gt;</div><p class="sm16">Endpoint chưa có trong fe-spec. F3 vẫn code với mock, F4 nối thật rồi gỡ.</p></div>
+      <div class="panel info" style="padding:14px 18px"><div class="mono" style="font-weight:600;color:var(--info)">Chờ cập nhật FE</div><p class="sm16">Endpoint cũ vừa đổi. B3 ghi (cộng dồn), B4 ghi lịch sử rồi gỡ.</p></div>
+    </div>
+    <div>
+      <div class="lane" style="padding:8px 0;grid-template-columns:150px 1fr"><div class="lt">Endpoint</div>
+        <div class="chain"><span class="pill todo">Chưa code</span><span class="by">B3</span><span class="pill done">Đã code</span><span class="by">spec đổi · B2</span><span class="pill fix">Cần sửa</span><span class="by">B3</span><span class="pill done">Đã code</span><span class="muted xs">· còn: <b>Dùng lại</b>, <b>Bỏ</b></span></div></div>
+      <div class="lane" style="padding:8px 0;grid-template-columns:150px 1fr;border-bottom:0"><div class="lt">Task FE</div>
+        <div class="chain"><span class="pill todo">Chưa code</span><span class="by">F3</span><span class="pill done">Đã code</span><span class="by">thay đổi · F2</span><span class="pill fix">Cần sửa</span><span class="by">F3</span><span class="pill done">Đã code</span><span class="muted xs">· còn: <b>Bỏ</b></span></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">README.md</span></div>
+</section>
+
+<!-- ============ 12. EXAMPLE + CR ============ -->
+<section class="slide">
+  <div class="head" style="margin-bottom:18px"><div class="eyebrow">Ví dụ đầy đủ · Feature “Mã giảm giá”</div><h2>Câu chuyện mã giảm giá, chạy qua cả hai nhánh</h2></div>
+  <div class="body" style="gap:16px;justify-content:flex-start">
+    <div class="lanes ex" style="grid-template-columns:44px 1.05fr repeat(4,1fr)">
+      <div></div>
+      <div class="lh">Spec · S1</div><div class="lh">Plan · B2 / F2</div><div class="lh">Test + Code · B3 / F3</div><div class="lh">Review · S3</div><div class="lh">Bàn giao · B4 / F4</div>
+      <div class="ll">BE</div>
+      <div class="lnode shared"><span class="n">S1</span><span class="d"><code>R-01</code> giảm 10% · <code>R-02</code> mỗi mã dùng 1 lần</span><span class="d"><code>Q01</code> cộng dồn? <b>chặn</b> → PM: “không” → <code>R-03</code></span><span class="d">Leader duyệt</span></div>
+      <div class="lnode"><span class="n">B2</span><span class="d"><code>POST /cart/coupon</code> mới</span><span class="d">bảng coupons + cột <code>used_at</code></span><span class="d">6 TC</span></div>
+      <div class="lnode"><span class="n">B3</span><span class="d">6 test fail → code → pass</span><span class="d"><span class="pill done" style="font-size:12px;padding:1px 8px">Đã code</span></span></div>
+      <div class="lnode"><span class="n">S3</span><span class="d"><code>RV01</code> thiếu test mã hết hạn</span><span class="d">B3 sửa → S3 xác nhận → PR</span></div>
+      <div class="lnode"><span class="n">B4</span><span class="d"><code>fe-spec.md</code> viết từ code thật</span><span class="d" style="color:var(--y)">↓ FE nối API</span></div>
+      <div class="ll">FE</div>
+      <div class="lnode"><span class="n">F2</span><span class="d">T01 ô nhập mã · T02 tổng tiền</span><span class="d">“Chờ API” · 5 UT</span></div>
+      <div class="lnode"><span class="n">F3</span><span class="d">5 test fail → code với mock → pass</span><span class="d">còn “Chờ API”</span></div>
+      <div class="lnode"><span class="n">S3</span><span class="d">Đạt → PR</span></div>
+      <div class="lnode"><span class="n">F4</span><span class="d">bỏ mock, gỡ “Chờ API”</span><span class="d">S3 đạt → PR</span></div>
+    </div>
+    <div>
+      <h3 style="font-size:23px;margin-bottom:8px">Rồi PM gửi CR “giảm cả phí ship” → chạy lại từ S1, mỗi bước chỉ sửa phần bị ảnh hưởng</h3>
+      <div class="flow mini cr" style="grid-template-columns:repeat(6,1fr)">
+        <div class="fnode"><span class="t">① S1</span><span class="d">thêm <code>R-04</code></span></div>
+        <div class="fnode"><span class="t">② B2</span><span class="d">endpoint <b style="color:var(--stop)">Cần sửa</b></span></div>
+        <div class="fnode"><span class="t">③ B3 → S3</span><span class="d">“Chờ cập nhật FE”</span></div>
+        <div class="fnode"><span class="t">④ B4</span><span class="d">dòng mới ở Lịch sử fe-spec</span></div>
+        <div class="fnode"><span class="t">⑤ F2</span><span class="d">T02 <b style="color:var(--stop)">Cần sửa</b></span></div>
+        <div class="fnode"><span class="t">⑥ F3 → S3</span><span class="d">Đạt → PR</span></div>
+      </div>
+    </div>
+    <p class="xs muted">Bug QA không đổi contract / ui-spec → vào thẳng B3 / F3 với <code>Sửa lỗi</code>. Đổi nghiệp vụ / contract → quay lại S1 / B2 / F2. Số liệu là minh hoạ.</p>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">ví dụ</span></div>
+</section>
+
+<!-- ============ 13. STOPS + CHECKLIST ============ -->
+<section class="slide">
+  <div class="head" style="margin-bottom:22px"><div class="eyebrow">Ghi nhớ</div><h2>Agent dừng khi nào, và checklist trước mỗi bước</h2></div>
+  <div class="body" style="gap:16px">
+    <div class="grid2" style="grid-template-columns:1.1fr 1fr;gap:28px">
+      <table class="tight">
+        <tr><th style="width:118px">Bước</th><th>Dừng và hỏi khi</th></tr>
+        <tr><td style="font-weight:600;font-size:15px;white-space:nowrap">Mọi bước</td><td style="font-size:15px">Thiếu input bắt buộc · input chưa “Đã review” · cùng lỗi 3 lần · bước B / F: chưa có conventions</td></tr>
+        <tr><td style="font-weight:600;font-size:15px;white-space:nowrap">S1</td><td style="font-size:15px">BD / Figma / CR lệch nhau → Q. Xong → chờ xác nhận “Cách hiểu”</td></tr>
+        <tr><td style="font-weight:600;font-size:15px;white-space:nowrap">B2</td><td style="font-size:15px">Còn Q chặn API/DB chưa gắn “Chờ Qxx” · sửa API dùng chung không tương thích ngược</td></tr>
+        <tr><td style="font-weight:600;font-size:15px;white-space:nowrap">B3</td><td style="font-size:15px">Cần đổi DB ngoài plan · code buộc khác api-spec · lỗi làm đổi contract</td></tr>
+        <tr><td style="font-weight:600;font-size:15px;white-space:nowrap">F3 · F4</td><td style="font-size:15px">Figma / code lệch ui-spec · chưa có cách mock · mock khác fe-spec tới mức đổi UI</td></tr>
+        <tr><td style="font-weight:600;font-size:15px;border:0;white-space:nowrap">S2 · S3 · B4</td><td style="font-size:15px;border:0">S3: bước code chưa xong, diff rỗng · không sửa code. <span class="muted">S2, B4 không dừng, chỉ báo chỗ spec thiếu / code khác api-spec</span></td></tr>
+      </table>
+      <ul class="clean sm16">
+        <li>Copy nguyên khối prompt, thay hết <code>[...]</code></li>
+        <li>Đang ở session mới, kể cả khi review</li>
+        <li>File input có “Đã review” do leader ghi</li>
+        <li>B3 một nhóm, F3 một màn hình, mỗi lần một PR</li>
+        <li>Test chạy thấy fail trước khi code</li>
+        <li>Test fail thì sửa code, không sửa kỳ vọng</li>
+        <li>“Đã code” có lệnh + kết quả ở cột Kiểm tra</li>
+        <li>S3 đạt mới PR; review cả feature trước merge</li>
+        <li>Quyết định chốt trong chat đã nằm trong file</li>
+      </ul>
+    </div>
+    <div class="panel acc" style="padding:12px 20px"><p class="sm16">Prompt từng bước trong <code>ai-dev-flow/</code>: <code>shared/</code> (S0–S3, code-rules) · <code>backend/</code> (B0–B4) · <code>frontend/</code> (F0–F4). Bảng trạng thái đầy đủ ở <code>README.md</code>.</p></div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">README.md</span></div>
+</section>
+
+<!-- ============ 14. ALL DOCS ============ -->
+<section class="slide">
+  <div class="head" style="margin-bottom:18px"><div class="eyebrow">Tổng kết · Tài liệu sẽ có</div><h2>10 tài liệu, mỗi file một mục đích</h2></div>
+  <div class="body" style="padding-bottom:30px">
+    <table class="tight">
+      <tr><th style="width:250px;padding:7px 12px">File</th><th style="width:118px;padding:7px 12px">Tạo bởi</th><th style="width:175px;padding:7px 12px">Ai đọc</th><th style="padding:7px 12px">Để làm gì</th></tr>
+      <tr><td colspan="4" style="padding:8px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)">Một lần mỗi repo</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">CLAUDE.md</td><td class="mono" style="font-size:13px;padding:6px 12px">S0 · B0 · F0</td><td style="font-size:15px;padding:6px 12px">Mọi bước, tự động</td><td style="font-size:15px;padding:6px 12px">Luật nền cho agent: đúng bước, kèm <code>file:dòng</code>, thiếu thì hỏi, không tự đổi API</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">docs/ai/code-rules.md</td><td class="mono" style="font-size:13px;padding:6px 12px">code-rules</td><td style="font-size:15px;padding:6px 12px">B3 · F3 · F4 · S3</td><td style="font-size:15px;padding:6px 12px">Test trước code sau, test fail thì tìm gốc, có bằng chứng mới báo xong</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">docs/ai/conventions.md</td><td class="mono" style="font-size:13px;padding:6px 12px">B1</td><td style="font-size:15px;padding:6px 12px">B2–B4 · S3 (BE)</td><td style="font-size:15px;padding:6px 12px">Repo BE viết code kiểu gì: stack, format API / lỗi, DB, test, quy tắc team</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">docs/ai/fe-conventions.md</td><td class="mono" style="font-size:13px;padding:6px 12px">F1</td><td style="font-size:15px;padding:6px 12px">F2–F4 · S3 (FE)</td><td style="font-size:15px;padding:6px 12px">Repo FE viết code kiểu gì: component, state, form, gọi API, cách mock, test</td></tr>
+      <tr><td colspan="4" style="padding:10px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)">Mỗi feature · docs/specs/&lt;feature&gt;/</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">spec.md <span class="pill" style="font-size:11px;padding:0 7px">duyệt</span></td><td class="mono" style="font-size:13px;padding:6px 12px">S1</td><td style="font-size:15px;padding:6px 12px">PM · B2 · F2 · S2</td><td style="font-size:15px;padding:6px 12px">Nghiệp vụ chung BE + FE: màn hình, luồng, luật <code>R-xx</code>, câu hỏi <code>Qxx</code></td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">diagrams.md <span class="muted" style="font-size:12px;font-weight:400">tuỳ chọn</span></td><td class="mono" style="font-size:13px;padding:6px 12px">S2</td><td style="font-size:15px;padding:6px 12px">Team, PM</td><td style="font-size:15px;padding:6px 12px">Sơ đồ luồng nghiệp vụ để soát spec, chỉ ra chỗ spec còn thiếu</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">api-spec.md <span class="pill" style="font-size:11px;padding:0 7px">duyệt</span></td><td class="mono" style="font-size:13px;padding:6px 12px">B2 · B3</td><td style="font-size:15px;padding:6px 12px">B3 · B4 · S3 · F2–F4</td><td style="font-size:15px;padding:6px 12px">Plan BE: contract, thay đổi DB, test <code>TCxx</code>, nhóm code, trạng thái</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">ui-spec.md <span class="pill" style="font-size:11px;padding:0 7px">duyệt</span></td><td class="mono" style="font-size:13px;padding:6px 12px">F2 · F3 · F4</td><td style="font-size:15px;padding:6px 12px">F3 · F4 · S3</td><td style="font-size:15px;padding:6px 12px">Plan FE: component, state, task <code>Txx</code>, test <code>UTxx</code>, trạng thái</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px">fe-spec.md</td><td class="mono" style="font-size:13px;padding:6px 12px">B4</td><td style="font-size:15px;padding:6px 12px">F2–F4 · S3 (FE)</td><td style="font-size:15px;padding:6px 12px">Bàn giao cho FE từ code thật: gọi API nào, JSON mẫu, lỗi, lịch sử</td></tr>
+      <tr><td class="k" style="font-size:14px;padding:6px 12px;border:0">review.md</td><td class="mono" style="font-size:13px;padding:6px 12px;border:0">S3</td><td style="font-size:15px;padding:6px 12px;border:0">B3 · F3 · B4 · leader</td><td style="font-size:15px;padding:6px 12px;border:0">Kết quả từng lần review: Đạt / Cần sửa, phát hiện <code>RVxx</code> và trạng thái xử lý</td></tr>
+    </table>
+    <p class="xs muted" style="margin-top:8px">“duyệt” = có dòng <code>Trạng thái duyệt</code> ở đầu file, leader ghi “Đã review” thì bước sau mới chạy.</p>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">README.md</span></div>
+</section>
+
+<!-- ============ TUỲ BIẾN THEO DỰ ÁN ============ -->
+<section class="slide pv">
+  <div class="head"><div class="eyebrow">Mỗi dự án một đặc thù</div><h2 style="max-width:none">Mỗi dự án có thể điều chỉnh cho phù hợp, chỉ cần <span class="u-y" style="color:var(--y)">giữ chung bước và output</span></h2></div>
+  <div class="body" style="gap:18px">
+    <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:stretch">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="xs muted pv-c" style="animation-delay:.05s;text-transform:uppercase;letter-spacing:.08em;font-weight:700">3 tầng · đặc thù dự án thường nằm ở tầng giữa</div>
+        <div class="panel pv-c" style="animation-delay:0.15s;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:14px 18px;background:var(--tint);border-left:4px solid var(--accent)">
+          <span style="font-size:28px;text-align:center">🔒</span>
+          <div><div class="h" style="font-size:25px;line-height:1.15">Prompt gốc</div><div style="font-size:15px;color:var(--muted);margin-top:2px">Các bước, điểm dừng, cấu trúc file output</div></div>
+          <span class="pill" style="font-size:13px">team giữ flow công ty</span>
+        </div><div class="panel pv-c" style="animation-delay:0.35s;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:14px 18px;background:#2a2612;border-left:4px solid var(--y);box-shadow:0 0 0 1.5px var(--y)">
+          <span style="font-size:28px;text-align:center">✏️</span>
+          <div><div class="h" style="font-size:25px;line-height:1.15">File của dự án</div><div style="font-size:15px;color:var(--muted);margin-top:2px">CLAUDE.md · conventions · code-rules: cách viết code, test, mock, quy tắc team, bẫy đã gặp</div></div>
+          <span class="pill" style="font-size:13px">leader dự án</span>
+        </div><div class="panel pv-c" style="animation-delay:0.55s;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:14px 18px;background:var(--tint);border-left:4px solid var(--muted)">
+          <span style="font-size:28px;text-align:center">⌨️</span>
+          <div><div class="h" style="font-size:25px;line-height:1.15">Input khi chạy</div><div style="font-size:15px;color:var(--muted);margin-top:2px">Feature, phạm vi, link Figma…</div></div>
+          <span class="pill" style="font-size:13px">người chạy</span>
+        </div>
+        <div class="pv-c" style="animation-delay:.7s;font-size:15px;color:var(--muted)">→ Phần lớn đặc thù chỉ cần ghi vào <b style="color:var(--y)">file của dự án</b>, agent sẽ đọc ở mọi bước, nên <b style="color:var(--ink)">thường không cần đụng tới prompt</b>.</div>
+      </div>
+      <div style="display:grid;grid-template-rows:auto auto;gap:12px">
+        <div class="panel pv-c" style="animation-delay:.9s;padding:14px 18px"><div class="h" style="font-size:24px;color:var(--accent)">🤝 Nên giữ chung</div><ul class="clean tightlist sm16" style="margin-top:8px"><li>Thứ tự các bước, cổng duyệt, review ở session mới</li><li>Tên + cấu trúc file output: <code>spec.md</code>, <code>api-spec.md</code>, <code>ui-spec.md</code>, <code>review.md</code>…</li><li>Hệ thống mã <code>R-xx</code> · <code>Qxx</code> · <code>Txx</code> · <code>UTxx</code> · <code>RVxx</code></li><li>Test trước, code sau</li></ul></div>
+        <div class="panel pv-c" style="animation-delay:1.1s;padding:14px 18px"><div class="h" style="font-size:24px;color:var(--done)">✏️ Có thể điều chỉnh</div><ul class="clean tightlist sm16" style="margin-top:8px"><li>Cách làm bên trong từng bước</li><li>Thêm / bớt cho phù hợp: dự án không có Figma, chỉ có BE, khách cần thêm tài liệu…</li><li>Các bước kiểm tra riêng của dự án</li></ul></div>
+      </div>
+    </div>
+    <div class="after pv-c" style="animation-delay:1.35s;margin-top:0;align-items:center"><b>Cần sửa prompt?</b><span style="font-size:18px">Nhờ <b style="color:var(--ink);font-family:var(--f-body);font-size:18px;font-weight:700">leader dự án</b> sửa giúp cả team, ghi lại đổi gì và vì sao → chỗ nào hay thì <b style="color:var(--ink);font-family:var(--f-body);font-size:18px;font-weight:700">chia sẻ lại cho flow chung</b></span></div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">tuỳ biến theo dự án</span></div>
+</section>
+
+<!-- ============ 15. Q&A + GÓP Ý ============ -->
+<section class="slide" style="justify-content:center;gap:20px;padding-bottom:64px">
+  <div style="text-align:center"><div class="eyebrow">Hỏi đáp · Kế hoạch tháng 12</div>
+  <h1 style="font-size:50px;margin-top:2px">Cùng nhau hoàn thiện flow này nhé</h1></div>
+  <div class="flow" style="grid-template-columns:repeat(5,1fr);gap:14px"><div class="fnode" style="background:var(--accent-soft);padding:14px 14px 12px"><span class="f" style="margin:0;padding:0;color:var(--muted)">Tuần 1 · tháng 12</span><span class="t" style="font-size:24px;color:var(--accent)">Dùng thử</span><span class="d">cả team chạy flow, góp ý</span></div><div class="fnode" style="background:var(--tint);padding:14px 14px 12px"><span class="f" style="margin:0;padding:0;color:var(--muted)">Tuần 2 · tháng 12</span><span class="t" style="font-size:24px;color:var(--y)">Fix góp ý</span><span class="d">sửa toàn bộ góp ý</span></div><div class="fnode" style="background:var(--accent-soft);padding:14px 14px 12px"><span class="f" style="margin:0;padding:0;color:var(--muted)">Tuần 3 · tháng 12</span><span class="t" style="font-size:24px;color:var(--accent)">Dùng thử lại</span><span class="d">chạy bản đã sửa</span></div><div class="fnode" style="background:var(--tint);padding:14px 14px 12px"><span class="f" style="margin:0;padding:0;color:var(--muted)">Tuần 4 · tháng 12</span><span class="t" style="font-size:24px;color:var(--y)">Fix, hoàn thiện</span><span class="d">sửa góp ý, chốt bản final</span></div><div class="fnode" style="background:#2a2612;padding:14px 14px 12px;box-shadow:inset 0 0 0 1.5px var(--y)"><span class="f" style="margin:0;padding:0;color:var(--muted)">Từ năm 2027</span><span class="t" style="font-size:24px;color:var(--y)">Áp dụng</span><span class="d">toàn team dev công ty</span></div></div>
+  <div class="panel" style="padding:16px 20px;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h" style="font-size:25px">Mẫu sheet ghi lại khi dùng thử <span style="color:var(--y)">· mỗi bước một dòng</span></span><span class="xs muted">số liệu dưới đây chỉ là ví dụ</span></div>
+    <table class="tight"><tr><th style="padding:6px 10px;font-size:11px;width:62px">Ngày</th><th style="padding:6px 10px;font-size:11px;width:70px">Người</th><th style="padding:6px 10px;font-size:11px;width:150px">Dự án · Feature</th><th style="padding:6px 10px;font-size:11px;width:104px">Bước · Task</th><th style="padding:6px 10px;font-size:11px;width:76px">Token</th><th style="padding:6px 10px;font-size:11px;width:82px">Thời gian</th><th style="padding:6px 10px;font-size:11px;width:82px">Lần review</th><th style="padding:6px 10px;font-size:11px">Góp ý (chỗ chưa hợp / còn thiếu)</th></tr><tr><td style="padding:6px 10px;font-size:14px">02/12</td><td style="padding:6px 10px;font-size:14px">Lan</td><td style="padding:6px 10px;font-size:14px">Shop · mã giảm giá</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">S1</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">85.000</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">40 phút</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">–</td><td style="padding:6px 10px;font-size:14px">Q01 hỏi lại điều đã có trong BD</td></tr><tr><td style="padding:6px 10px;font-size:14px">03/12</td><td style="padding:6px 10px;font-size:14px">Minh</td><td style="padding:6px 10px;font-size:14px">Shop · mã giảm giá</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">B2</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">120.000</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">55 phút</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">1</td><td style="padding:6px 10px;font-size:14px">Muốn có mẫu bảng lỗi API</td></tr><tr><td style="padding:6px 10px;font-size:14px">04/12</td><td style="padding:6px 10px;font-size:14px">Minh</td><td style="padding:6px 10px;font-size:14px">Shop · mã giảm giá</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">B3 · T01</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">210.000</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">90 phút</td><td style="padding:6px 10px;font-size:14px;font-family:var(--f-mono)">2</td><td style="padding:6px 10px;font-size:14px">Test mock DB hơi lâu</td></tr><tr><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td><td style="padding:6px 10px;font-size:14px;border:0;color:var(--muted)">…</td></tr></table>
+    <div class="xs muted" style="display:flex;gap:4px 22px;flex-wrap:wrap"><span><b style="color:var(--ink)">Token:</b> tổng token của session chạy bước đó</span><span><b style="color:var(--ink)">Thời gian:</b> từ lúc mở session tới khi bước xong, không tính lúc chờ duyệt</span><span><b style="color:var(--ink)">Lần review:</b> số lần S3 trả “Cần sửa” rồi mới đạt</span></div>
+  </div>
+  <div class="foot"><span>Dev flow · BE + FE</span><span class="src">Q&amp;A · kế hoạch</span></div>
+</section>
+
+</div>
+
+<div id="controls">
+  <button id="prev" aria-label="Slide trước">←</button>
+  <span id="count"></span>
+  <button id="next" aria-label="Slide sau">→</button>
+</div>
+
+<script>
+(function () {
+  var slides = document.querySelectorAll('.slide');
+  var stage = document.getElementById('stage');
+  var count = document.getElementById('count');
+  var bar = document.getElementById('progress');
+  var i = 0;
+
+  // Flow tracker on step slides
+  slides.forEach(function (s) {
+    var cur = s.getAttribute('data-step');
+    if (!cur) return;
+    var t = document.createElement('div');
+    t.className = 'tracker';
+    var on = cur.split(' ');
+    var html = '';
+    [['Chuẩn bị', ['S0', 'B0', 'F0', 'B1', 'F1']], ['Spec', ['S1', 'S2']], ['BE', ['B2', 'B3', 'S3', 'B4']], ['FE', ['F2', 'F3', 'S3', 'F4']]].forEach(function (g) {
+      html += '<span class="grp">' + g[0] + '</span>';
+      g[1].forEach(function (n) {
+        html += '<span class="t' + (on.indexOf(n) >= 0 ? ' on' : '') + '">' + n + '</span>';
+      });
+    });
+    t.innerHTML = html;
+    s.appendChild(t);
+  });
+
+
+  // Auto stagger: reveal content blocks one after another (slides with class "pv" have their own)
+  var BOX = /(^|\s)(grid2|grid3|grid4|flow|lanes|rows)(\s|$)/;
+  slides.forEach(function (s) {
+    if (s.classList.contains('pv')) return;
+    var root = s.querySelector('.body') || s.querySelector('.st-grid') || s;
+    var beats = [];
+    function add(el) {
+      if (el.matches('.head, .foot, .tracker, .eyebrow')) return;
+      if (BOX.test(el.className) || el.classList.contains('st-grid') || el.classList.contains('scene')) {
+        Array.prototype.forEach.call(el.children, add); return;
+      }
+      var inner = Array.prototype.filter.call(el.children, function (c) { return BOX.test(c.className); });
+      if (inner.length && el.tagName === 'DIV' && !el.className) { Array.prototype.forEach.call(el.children, add); return; }
+      beats.push(el);
+    }
+    Array.prototype.forEach.call(root.children, add);
+    if (root === s.querySelector('.st-grid')) { var top = s.querySelector('.st-top'); if (top) beats.unshift(top); }
+    var step = Math.min(0.16, 1.6 / Math.max(beats.length, 1));
+    beats.forEach(function (el, k) { el.classList.add('bt'); el.style.setProperty('--d', (0.1 + k * step).toFixed(2) + 's'); });
+  });
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1330, window.innerHeight / 770);
+    stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle('active', k === i); });
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+  });
+  document.getElementById('prev').onclick = function () { show(i - 1); };
+  document.getElementById('next').onclick = function () { show(i + 1); };
+
+  var tx = null;
+  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+    tx = null;
+  });
+
+  window.addEventListener('resize', fit);
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>
