@@ -19,6 +19,7 @@ trên với file `.md` (read/write chọn theo đuôi file). Khác biệt:
   - `Notes` chưa có trong bảng md -> script tự thêm cột `Notes` vào bảng cần ghi chú;
   - `cells` không dùng cho md; thay bằng `text_replace`:
       "text_replace": {"High Risk & E2E": [["2 review mới nhất", "3 review mới nhất"]]}
+      (đặt ở cấp cao nhất của changes.json, cùng cấp với `sheets` và `changelog`)
   - mục `## Changelog` được tạo (cuối file) hoặc nối vào cuối chính section đó; xlsx: nối sau dòng cuối có dữ liệu của sheet `Changelog` (bỏ qua dòng trống do Google Sheet để lại).
   - Ký tự đặc biệt (< > & |) tự được mã hoá entity theo quy ước của md_to_xlsx.py.
 
