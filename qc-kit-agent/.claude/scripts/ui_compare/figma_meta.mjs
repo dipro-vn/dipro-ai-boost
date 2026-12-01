@@ -92,9 +92,22 @@ const hasStyleFields = n => 'fills' in n || 'strokes' in n || 'fontSize' in n;
 function jsonStyle(n) {
   const s = {};
   const fill = solid(n.fills), stroke = solid(n.strokes);
-  if (n.type === 'TEXT') { if (fill) s.color = hex(fill); }
+  // màu chuyển sắc không có một mã màu để so: đánh dấu để compare ghi "không so được" thay vì coi là trong suốt
+  const grad = arr => !solid(arr) && (arr || []).some(f => f.visible !== false && /^GRADIENT_/.test(f.type));
+  if (n.type === 'TEXT') { if (fill) s.color = hex(fill); else if (grad(n.fills)) s.colorGradient = true; }
   else if (fill) s.bg = hex(fill);
+  else if (grad(n.fills)) s.bgGradient = true;
+  // chữ trộn nhiều màu/kiểu (đoạn đầu thường, đoạn sau là link): style của chữ = đoạn đầu, phần tử web bọc cả câu
+  // mang style đoạn đầu; các đoạn sau giữ trong `segments` để AI đối chiếu với link trên web
+  if (n.type === 'TEXT' && Array.isArray(n.segments) && n.segments.length) {
+    const f0 = n.segments[0];
+    if (!s.color && /^#/.test(f0.fill || '')) s.color = f0.fill.toLowerCase();
+    const w0 = WEIGHT[String(f0.font || '').split(' ').pop().toLowerCase()];
+    if (w0) s.fontWeight = w0;
+    s.segments = n.segments.map(g => ({ text: g.text, font: g.font, size: g.size, fill: g.fill }));
+  }
   if (stroke) { s.borderColor = hex(stroke); if (typeof n.strokeWeight === 'number') s.borderWidth = n.strokeWeight; }
+  else if (grad(n.strokes)) { s.borderGradient = true; if (typeof n.strokeWeight === 'number') s.borderWidth = n.strokeWeight; }
   if (typeof n.cornerRadius === 'number') s.radius = n.cornerRadius;
   if (n.padding && n.layoutMode && n.layoutMode !== 'NONE') s.padding = [n.padding.top, n.padding.right, n.padding.bottom, n.padding.left];
   if (typeof n.opacity === 'number' && n.opacity !== 1) s.opacity = n.opacity;
@@ -290,4 +303,4 @@ function finish(msg) {
   console.log(`  -> ${a.out}`);
   process.exit(0);
 }
-finish(`frame "${[...nodes.values()].find(n => n.parent === null)?.name}"`);
+finish(`frame "${([...nodes.values()].find(n => n.parent === null) || [...nodes.values()][0])?.name}"`);

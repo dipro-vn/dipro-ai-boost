@@ -107,7 +107,7 @@ function remapPairs(raw, baseDom, injDom) {
 const pairsRaw = readJson(a.pairs), pairsDom = readJson(a['pairs-dom']);
 const base = path.join(a.out, 'base');
 fs.mkdirSync(base, { recursive: true });
-run('dom_extract.mjs', ['--url', a.url, '--width', W, '--out', path.join(base, 'dom.json')]);
+run('dom_extract.mjs', ['--url', a.url, '--width', W, '--figma', a.figma, '--out', path.join(base, 'dom.json')]);
 const baseDom = readJson(path.join(base, 'dom.json'));
 {
   const A = new Map(pairsDom.nodes.map(n => [n.i, n])), B = new Map(baseDom.nodes.map(n => [n.i, n]));
@@ -127,7 +127,7 @@ for (const id of ids) {
   fs.mkdirSync(dir, { recursive: true });
   const parts = id === 'all' ? Object.keys(DEFECTS) : [id];
   fs.writeFileSync(path.join(dir, 'inject.js'), '(() => {\n' + parts.map(k => `(() => {${DEFECTS[k].js}})();`).join('\n') + '\n})()');
-  run('dom_extract.mjs', ['--url', a.url, '--width', W, '--out', path.join(dir, 'dom.json'), '--eval', path.join(dir, 'inject.js')]);
+  run('dom_extract.mjs', ['--url', a.url, '--width', W, '--figma', a.figma, '--out', path.join(dir, 'dom.json'), '--eval', path.join(dir, 'inject.js')]);
   const injDom = readJson(path.join(dir, 'dom.json'));
   const { pairs, hidden } = remapPairs(pairsRaw, baseDom, injDom);
   fs.writeFileSync(path.join(dir, 'pairs.json'), JSON.stringify(pairs, null, 1));

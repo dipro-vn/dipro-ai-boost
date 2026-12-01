@@ -4,6 +4,9 @@
 // Dùng:
 //   node compare.mjs --figma figma-1440.json --dom dom-1440.json --pairs pairs-1440.json --out result-1440.json
 //        [--tol 1] [--color-tol 2] [--opacity-tol 0.02]
+//   So một trạng thái (focus, lỗi...): thêm --baseline result-<size>.json --baseline-dom dom-<size>.json (kết quả và bản
+//   đo của màn chính). Lệch trùng với màn chính (cùng phần tử web, cùng thuộc tính, cùng giá trị hai bên) được đánh dấu
+//   `inMain: true`; `newInState` chỉ còn lệch mới của trạng thái. `findings` vẫn giữ đủ.
 //
 // Quy tắc: vị trí tính TƯƠNG ĐỐI trong cặp cha gần nhất đã ghép (cha lệch thì không báo lặp ở con);
 // kích thước lệch do cha lệch cùng một lượng thì ghi vào `inherited`, không vào `findings`;
@@ -31,7 +34,8 @@ const D = new Map(dom.nodes.map(n => [n.i, n]));
 function figBox(id) {
   const n = F.get(id);
   let x = 0, y = 0, c = n;
-  while (c && c.parent) { x += c.x; y += c.y; c = F.get(c.parent); }
+  // dừng ở khung gốc: x, y của khung là vị trí trên trang design, không phải trong màn hình
+  while (c && c.parent && c.id !== figma.frame.id) { x += c.x; y += c.y; c = F.get(c.parent); }
   return { x, y, w: n.w, h: n.h };
 }
 const domBox = i => { const n = D.get(i); return { x: n.x, y: n.y, w: n.w, h: n.h }; };
@@ -58,12 +62,15 @@ function parentPair(figmaId) {
   return null;
 }
 
-// Chữ phía web: ưu tiên chữ trực tiếp của phần tử; chỉ khi rỗng mới lấy chữ gộp từ con cháu.
+// Chữ phía web: chữ của phần tử cộng chữ của con cháu (link, chữ đậm nằm trong câu), trừ con cháu đã ghép riêng
+// với một node Figma khác (ví dụ "必須" trong nhãn): phần đó được so ở cặp của nó. Giống cách lấy chữ phía Figma.
 const domKids = new Map();
 for (const n of dom.nodes) { if (!domKids.has(n.parent)) domKids.set(n.parent, []); domKids.get(n.parent).push(n); }
 const normText = t => String(t ?? '').replace(/\s+/g, '').trim();
-const deepWebText = n => normText(n.text) + (domKids.get(n.i) || []).map(deepWebText).join('');
-const webText = n => normText(n.text) || deepWebText(n);
+const pairedDom = new Set(pairs.filter(p => p.dom != null).map(p => p.dom));
+// ô nhập đang trống: chữ nhìn thấy là chữ gợi ý (placeholder)
+const webText = n => n.attrs?.empty && n.attrs.placeholder ? normText(n.attrs.placeholder)
+  : normText(n.text) + (domKids.get(n.i) || []).filter(c => !pairedDom.has(c.i)).map(webText).join('');
 
 // Các node Text trong cây con của node Figma `id` (không tính chính nó), tách thành:
 // `own` = chưa có cặp riêng (dùng được), `covered` = đã nằm trong một cặp ghép khác (được so ở cặp đó).
@@ -87,11 +94,43 @@ function subtreeTexts(id) {
 const { exFigma, exDom, excludes, errors: exErrors } = expandExcludes(excludeSpec, F, D, figKids, domKids);
 if (exErrors.length) { console.error('compare: LỖI exclude, không ghi file:\n - ' + exErrors.join('\n - ')); process.exit(1); }
 
+// Thanh trạng thái điện thoại (đã exclude) nằm sát mép trên khung design: mốc cạnh trên của trang là mép dưới của nó,
+// vì web không có thanh này.
+let TOP_INSET = 0;
+for (const n of figma.nodes) {
+  if (n.parent !== figma.frame.id || !exFigma.has(n.id)) continue;
+  const b = figBox(n.id);
+  if (b.y <= 1 && b.w >= figma.frame.width - 1) TOP_INSET = Math.max(TOP_INSET, b.y + b.h);
+}
+// Khung bọc trong suốt (đã lấy style, không nền, không viền): không nhìn thấy, chỉ là cách dựng lớp.
+// Khung bọc cả màn: con trực tiếp của khung gốc, trong suốt, rộng gần bằng và cao ít nhất nửa khung (không phải logo,
+// khối nhỏ nằm thẳng dưới khung gốc).
+const screenWrapper = id => { const n = F.get(id); return n?.parent === figma.frame.id && transparentFig(id) &&
+  n.w >= 0.9 * figma.frame.width && n.h >= 0.5 * figma.frame.height; };
+const transparentFig = id => {
+  const n = F.get(id), s = n?.style || {};
+  return n?.styleFetched === true && !s.bgGradient && !s.borderWidth && !s.shadow && (!s.bg || (parseColor(s.bg)?.[3] ?? 1) <= OTOL);
+};
+// Mốc cạnh trên cho phần tử đầu tiên trong khối: khối cha. Hai ngoại lệ (design vẽ khung điện thoại, web bọc cả trang):
+// khung gốc tính từ dưới thanh trạng thái; khung bọc trong suốt ngay dưới khung gốc mà lệch mép trên thì con đo theo
+// khung gốc. shortcut: chỉ xét khung bọc cấp đầu; khung bọc sâu hơn lệch thì vẫn báo ở con, AI xem ảnh.
+const rootRef = pp => ({ f: TOP_INSET, d: pp ? pairBox(pp).y : 0 });
+function topRef(p) {
+  if (p.figma === figma.frame.id) return { f: 0, d: 0 };
+  const pp = parentPair(p.figma);
+  if (!pp || pp.figma === figma.frame.id) return rootRef(pp);
+  const r = { f: figBox(pp.figma).y, d: pairBox(pp).y };
+  const gp = parentPair(pp.figma);
+  if (!screenWrapper(pp.figma)) return r;
+  const g = rootRef(gp);
+  return Math.abs((r.d - g.d) - (r.f - g.f)) > TOL ? g : r;
+}
 const label = n => (n.text ? `"${n.text}"` : n.name || n.tag || '');
+const FIG_SHAPE = new Set(['vector', 'boolean_operation', 'star', 'polygon', 'ellipse', 'line', 'group']);
 const normRadius = (r, w, h) => (r >= Math.min(w, h) / 2 - 0.5 && r > 0 ? 'tròn' : r);
 
 const CHECKS = ['position', 'size', 'padding', 'radius', 'border', 'background', 'text_color', 'font_size', 'font_weight', 'opacity', 'text_content'];
-const CHECK_OF_PROP = { 'màu viền': 'border', 'độ dày viền': 'border', 'màu nền': 'background', 'màu chữ': 'text_color', 'cỡ chữ': 'font_size',
+const CHECK_OF_PROP = { 'màu chữ gợi ý': 'text_color', 'màu viền': 'border', 'độ dày viền': 'border', 'màu nền': 'background', 'màu chữ': 'text_color', 'cỡ chữ': 'font_size',
   'chiều cao dòng': 'font_size', font: 'font_size', 'độ đậm chữ': 'font_weight', 'độ mờ': 'opacity', 'bo góc': 'radius' };
 const checkOf = (group, prop) => group === 'size' ? 'size' : group === 'position' ? 'position' : group === 'text' ? 'text_content'
   : /^đệm /.test(prop) ? 'padding' : CHECK_OF_PROP[prop];
@@ -190,12 +229,14 @@ for (const p of pairs) {
     const pd = pp ? pairBox(pp) : { x: 0, y: 0, w: dom.page.width, h: dom.page.docHeight };
     const fg = { l: fb.x - pf.x, t: fb.y - pf.y, r: pf.x + pf.w - (fb.x + fb.w), b: pf.y + pf.h - (fb.y + fb.h) };
     const dg = { l: db.x - pd.x, t: db.y - pd.y, r: pd.x + pd.w - (db.x + db.w), b: pd.y + pd.h - (db.y + db.h) };
+    { const tr = topRef(p); fg.t = fb.y - tr.f; dg.t = db.y - tr.d; }
 
     // Khối liền trên (cùng cha đã ghép, chồng nhau theo chiều ngang): đo KHOẢNG CÁCH tới nó thay vì
     // đo từ mép trên của cha, để lệch không bị cộng dồn qua các khối xếp dọc.
     let prev = null;
     for (const q of pairs) {
       if (q === p || !q.figma || !hasDom(q) || !F.has(q.figma)) continue;
+      if (screenWrapper(q.figma)) continue;   // web bọc cả trang nên mép dưới của nó không phải mốc: đo theo cạnh khung
       const qp = parentPair(q.figma);
       if ((qp ? qp.figma : null) !== (pp ? pp.figma : null)) continue;
       const qf = figBox(q.figma);
@@ -265,6 +306,8 @@ for (const p of pairs) {
       // nền
       if (isText) {}
       else if (!fetched) nc('background', NOFETCH);
+      else if (FIG_SHAPE.has(fn.type) && ['img', 'svg'].includes(dn.tag)) nc('background', 'hình vẽ của design so với ảnh/svg của web: màu so bằng ảnh');
+      else if (fs_.bgGradient || ds.bgGradient) nc('background', `${fs_.bgGradient ? 'design' : 'web'} dùng màu chuyển sắc, không so bằng số (xem ảnh)`);
       else { const fv = dflt('bg', 'transparent'); if (fv === undefined) nc('background', NOKEY); else colorCmp('background', 'màu nền', fv, ds.bg); }
       // viền
       if (isText) {}
@@ -273,8 +316,11 @@ for (const p of pairs) {
         const w = dflt('borderWidth', 0), c = fs_.borderColor;
         if (w === undefined && c === undefined) nc('border', NOKEY);
         else {
-          if (w !== undefined) numCmp('độ dày viền', w, ds.borderWidth, 0.5);   // có viền (1) hay không (0) là khác biệt thật
-          if (c !== undefined && (w ?? 1) > 0) colorCmp('border', 'màu viền', c, ds.borderColor);
+          // viền trong suốt trên web không nhìn thấy: tính là không có viền
+          const dw = (parseColor(ds.borderColor)?.[3] ?? 1) <= OTOL ? 0 : ds.borderWidth;
+          if (w !== undefined) numCmp('độ dày viền', w, dw, 0.5);   // có viền (1) hay không (0) là khác biệt thật
+          if (fs_.borderGradient) nc('border', 'viền design dùng màu chuyển sắc, chỉ so độ dày (xem ảnh)');
+          else if (c !== undefined && (w ?? 1) > 0) colorCmp('border', 'màu viền', c, ds.borderColor);
           else if (c === undefined && w > 0) nc('border', 'Figma có viền nhưng không ghi màu viền');
         }
       }
@@ -318,7 +364,10 @@ for (const p of pairs) {
         return true;
       };
       if (tgate('text_color')) {
-        if (tsStyle.color === undefined) nc('text_color', NOKEY); else colorCmp('text_color', 'màu chữ', tsStyle.color, ds.color);
+        const emptyInput = dn.attrs?.empty && dn.attrs.placeholderColor;
+        if (tsStyle.colorGradient) nc('text_color', 'chữ design dùng màu chuyển sắc, không so bằng số (xem ảnh)');
+        else if (tsStyle.color === undefined) nc('text_color', NOKEY);
+        else colorCmp('text_color', emptyInput ? 'màu chữ gợi ý' : 'màu chữ', tsStyle.color, emptyInput ? dn.attrs.placeholderColor : ds.color);
       }
       if (tgate('font_size')) {
         if (!hasAny('fontSize', 'lineHeight', 'fontFamily')) nc('font_size', NOKEY);
@@ -343,8 +392,8 @@ for (const p of pairs) {
         if (!wt) return nc('text_content', 'phần tử web không có chữ đo được (chữ có thể nằm trong ảnh)');
         const bad = normText(ft.text) !== wt;
         const note = ft.id !== fn.id ? `chữ lấy từ node Figma ${ft.id} (${label_})` : '';
-        if (bad) { add('text', 'chữ', ft.text, dn.text || wt, undefined, note); const last = ev[ev.length - 1]; if (last?.status === 'mismatch') last.source_text_node = ft.id; }
-        else ev.push({ check: 'text_content', status: 'passed', expected: ft.text, actual: dn.text || wt, source_text_node: ft.id });
+        if (bad) { add('text', 'chữ', ft.text, wt, undefined, note); const last = ev[ev.length - 1]; if (last?.status === 'mismatch') last.source_text_node = ft.id; }
+        else ev.push({ check: 'text_content', status: 'passed', expected: ft.text, actual: wt, source_text_node: ft.id });
       };
       if (fn.text !== undefined) {
         if (skipped('text', 'chữ')) skp('text_content', 'skip trong pairs: text');
@@ -439,7 +488,6 @@ for (const n of figma.nodes) {
   else if (textSources.has(n.id)) figStatus.text_via_parent++;
   else { figStatus.unmatched_figma++; unmatchedFigma.push({ id: n.id, name: n.name, type: n.type, parent: n.parent }); }
 }
-const pairedDom = new Set(pairs.filter(x => x.dom != null).map(x => x.dom));
 for (const x of pairs) if (x.dom != null && exDom.has(x.dom)) pairWarnings.push(`Phần tử web ${x.dom} vừa nằm trong exclude[${exDom.get(x.dom)}] vừa có cặp ghép`);
 const extraOnWeb = pairs.filter(x => !x.figma && x.dom != null).length;
 
@@ -474,6 +522,24 @@ for (const c of cands) {
 }
 const candidateGroups = [...groups.values()].sort((u, v) => u.members[0].y - v.members[0].y);
 
+// ---- trạng thái: lệch nào đã có ở màn chính. Phần tử web nhận theo thẻ + chữ + loại ô (chỉ số có thể đổi khi
+// trạng thái chèn thêm phần tử, ví dụ dòng báo lỗi).
+let newInState;
+if (a.baseline) {
+  need(a, ['baseline-dom']);
+  const base = readJson(a.baseline), bDom = readJson(a['baseline-dom']);
+  const sigOf = (nodes) => {
+    const kids = new Map(); for (const n of nodes) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
+    const deep = n => normText(n.text) + (kids.get(n.i) || []).map(deep).join('');
+    return new Map(nodes.map(n => [n.i, `${n.tag}|${deep(n).slice(0, 40)}|${n.attrs?.type || ''}|${n.attrs?.placeholder || ''}`]));
+  };
+  const key = (sig, f) => `${sig.get(f.dom)}|${f.prop}|${f.expected}|${f.actual}`;
+  const bSig = sigOf(bDom.nodes), sSig = sigOf(dom.nodes);
+  const seen = new Set([...base.findings, ...(base.inherited || [])].filter(f => f.dom != null).map(f => key(bSig, f)));
+  for (const f of findings) if (f.dom != null && seen.has(key(sSig, f))) f.inMain = true;
+  newInState = findings.filter(f => !f.inMain);
+}
+
 const out = {
   meta: { tolerance: TOL, colorTolerance: CTOL, opacityTolerance: OTOL, pairs: pairs.length,
     figmaFrame: figma.frame, page: dom.page, checkTypes: CHECKS, summary, uncertainPairs: lowPairs, consistency,
@@ -481,9 +547,12 @@ const out = {
   elements: { figma: { total: figma.nodes.length, ...figStatus }, extra_on_web: extraOnWeb, unmatchedFigma, excluded: excludes, warnings: pairWarnings },
   unmatchedDomCandidates: { note: 'Ứng viên cần xác minh, chưa phải kết luận thừa item', total: cands.length, groups: candidateGroups },
   findings, inherited, uncertain, ok, okComplete, pairs: pairResults,
+  ...(newInState ? { newInState } : {}),
 };
 fs.writeFileSync(a.out, JSON.stringify(out, null, 1));
 const by = {};
 for (const f of findings) by[f.group] = (by[f.group] || 0) + 1;
 console.log(`compare: ${pairs.length} cặp | khớp ${ok.length} (đủ mọi phép ${okComplete.length}) | nghi lệch ${findings.length} ` +
   `${JSON.stringify(by)} | kế thừa từ cha ${inherited.length} | cặp ghép thấp ${uncertain.length} | nhất quán checks/findings: ${consistency.ok ? 'OK' : 'LỖI'}\n  phần tử Figma ${JSON.stringify(figStatus)} | ứng viên web chưa ghép ${cands.length} (${candidateGroups.length} nhóm)${pairWarnings.length ? ' | CẢNH BÁO: ' + pairWarnings.length : ''}\n  -> ${a.out}`);
+if (newInState) console.log(`  lệch MỚI của trạng thái (không có ở màn chính): ${newInState.length}/${findings.length}` +
+  newInState.map(f => `\n   - ${f.role || f.figma} | ${f.prop}: ${f.expected} → ${f.actual}`).join(''));

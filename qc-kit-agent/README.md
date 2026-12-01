@@ -124,7 +124,7 @@ Mọi file của module nằm trong `testing/[module]/`, **tên module = tên th
 | Automation report | `[module]-automation-report-vN.md` (N = version TC được chạy) |
 | Bản chụp spec | `[module]-spec-vN.md` (do `/update-tcs` lưu) |
 | Test case | `[module]-testcases-vN.md` và `[module]-testcases-vN.xlsx` (cùng tên, đổi đuôi) |
-| So sánh UI với design | `[module]-uicompare-vN.md` (báo cáo) và thư mục `uicompare/vN/` (dữ liệu trung gian, ảnh); N theo version TC của module, chưa có thì v1, chạy lại cùng N thì ghi đè |
+| So sánh UI với design | `[module]-uicompare-vN.md` (báo cáo), `[module]-uicompare-vN-phuluc.md` (phụ lục) và thư mục `uicompare/vN/` (dữ liệu trung gian, ảnh); N theo version TC của module, chưa có thì v1, chạy lại cùng N thì ghi đè |
 | Diagram (thử nghiệm) | `diagrams/[module]-state-vN.json` / `[module]-flow-vN.json` (nguồn) và `.html`, N trùng analysis; xem mục Diagram bên dưới |
 
 - `N` là số lần spec đổi. `analysis-vN` và `testcases-vN` cùng N nghĩa là cùng một bản spec.
@@ -172,25 +172,47 @@ Dùng khi QC tìm được bug và muốn chuẩn hóa report trước khi submi
 
 ## So sánh UI với design
 
-`/ui-compare` — Độc lập, không nằm trong pipeline TC. So **design Figma** (expect) với **UI web thật** (actual) theo từng kích thước màn hình, ra danh sách **nghi bug UI**: thừa/thiếu item, vị trí, kích thước, khoảng cách, màu, chữ, viền, bo góc. So từ khung tổng thể đến chi tiết. Khách Nhật coi lệch UI như lỗi logic nên lệch đến từng pixel cũng được liệt kê. Chỉ **web** (app để sau); chưa so hover/lỗi/rỗng.
+`/ui-compare` — Độc lập, không nằm trong pipeline TC. So **design Figma** (expect) với **UI web thật** (actual) theo từng kích thước màn hình, ra danh sách **nghi bug UI**: thừa/thiếu item, vị trí, kích thước, khoảng cách, màu, chữ, viền, bo góc. So từ khung tổng thể đến chi tiết theo dung sai cố định (mặc định vị trí/kích thước 1px, màu 2 mỗi kênh). Khách Nhật coi lệch UI như lỗi logic nên lệch đến từng pixel cũng được liệt kê. Có so trạng thái hover/focus/lỗi/khoá khi design có biến thể tương ứng. Chỉ **web** (app để sau).
 
-| Command | Input | Khi nào dùng | Output |
-|---|---|---|---|
-| `/ui-compare <link web> <link Figma> [<link Figma> ...]` | Link web và link Figma có `node-id`, **thứ tự nào cũng được**; AI tự suy ra module và kích thước | Muốn kiểm UI đã dựng có đúng design không | `testing/[module]/[module]-uicompare-vN.md` và `.html` (bản đọc, ảnh khác biệt cạnh ảnh design và web) + `testing/[module]/uicompare/vN/` (số liệu, ảnh Figma, ảnh web đã cắt, ảnh khác biệt) |
-| `/ui-compare <module> --url <URL> --sizes <size>=<node Figma>[,...] [--steps ...] [--quick]` | Dạng đầy đủ, dùng khi muốn ghi đè; trộn được với dạng ngắn | Như trên | Như trên |
+| Muốn | Gõ |
+|---|---|
+| Một màn, chế độ kỹ (đo từng phần tử) | `/ui-compare <link web> <link Figma> [<link Figma> ...]` |
+| Một màn, nhanh | `/ui-compare <link web> <link Figma> --quick` |
+| Nhiều màn chạy song song (tối đa 4 màn cùng lúc) | `/ui-compare --batch "<link web 1> <link Figma 1>" "<link web 2> <link Figma 2>" [--quick]` |
+| Dạng đầy đủ, dùng khi muốn ghi đè | `/ui-compare <module> --url <URL> --sizes <size>=<node Figma>[,...] [--storage <file>] [--tol 1] [--color-tol 2] [--quick]` |
+
+- Link Figma phải có `node-id` (chuột phải frame → **Copy link to selection**). Link web và link Figma đặt **thứ tự nào cũng được**; AI tự suy ra module và kích thước.
+- Với `--batch`, **mỗi màn một cặp trong ngoặc kép**; cờ `--quick` để ngoài ngoặc, áp cho mọi màn.
+- **`--quick`:** so ảnh theo khối lớn và so danh sách chữ trước, chỉ đo số ở khối có lệch. Nhanh hơn, phù hợp lần chạy đầu, nhưng lệch 1 đến 2px và màu gần giống có thể lọt. Bỏ `--quick` khi cần đo từng phần tử.
+- Thời gian tham khảo ở chế độ kỹ (màn login, form ngắn, 390px): khoảng 5–6 phút một màn, trong đó so trạng thái khoảng 2 phút.
 
 Câu gõ mẫu:
 
 ```
 /ui-compare https://dev.example.com/login https://www.figma.com/design/<key>/<tên>?node-id=12-34
 /ui-compare https://dev.example.com/login <link Figma> --quick
-/ui-compare https://dev.example.com/login <link Figma> --steps "bấm tab Đăng ký"
+/ui-compare --batch "<link web 1> <link Figma 1>" "<link web 2> <link Figma 2>"
 ```
 
-- **`--quick`:** so ảnh theo khối lớn và so danh sách chữ trước, chỉ đo số ở khối có lệch; báo cáo một trang. Nhanh hơn, phù hợp lần chạy đầu, nhưng lệch 1 đến 2px và màu gần giống có thể lọt. Bỏ `--quick` khi cần đo từng phần tử.
-- **`--steps`:** thao tác trước khi đo (mở tab, bấm nút, điền ô): file JSON, hoặc mô tả bằng lời trong ngoặc kép, AI tự viết file JSON.
+### Kết quả
 
-Báo cáo chia theo **ba loại so với design: thiếu, thừa, có nhưng sai**, mỗi mục có nhãn **người xử lý** (dev, designer, BA, QC); dữ liệu động ghi riêng, không tính vào số đếm. Khác biệt đã xác minh là không nhìn thấy (ví dụ nền trắng so với trong suốt trên trang trắng) vào mục riêng `KB`, không tính là nghi bug. Mọi dòng nghi bug là **chưa xác nhận**; QC xem ảnh, xác nhận rồi mới chạy `/gen-bug-report`. Báo cáo chế độ kỹ có bảng "Phạm vi và mức độ kiểm tra" (số phép đã so, không so được, bỏ qua) do script tính.
+| File trong `testing/[module]/` | Nội dung |
+|---|---|
+| `[module]-uicompare-vN.md` và `.html` | Báo cáo chính một trang: bảng nghi bug kèm ảnh, bảng trạng thái khi thao tác |
+| `[module]-uicompare-vN-phuluc.md` và `.html` | Phụ lục: số đo từng phần tử, khác biệt có thể không nhìn thấy, phạm vi đã kiểm |
+| `uicompare/vN/` | Số liệu, ảnh Figma, ảnh web đã cắt, ảnh khác biệt |
+
+### Báo cáo đọc thế nào
+
+- **Bảng nghi bug:** mỗi dòng một chỗ lệch (thiếu, thừa, hoặc có nhưng sai), có số design / thực tế, phần tử web cần sửa và người xử lý (`dev`, `designer`, `BA`, `QC`). Mọi dòng là **chưa xác nhận**; xem ảnh (bản `.html` đặt ảnh design và ảnh web cạnh nhau), xác nhận rồi mới chạy `/gen-bug-report`.
+- **Trạng thái khi thao tác:** lệnh tự liệt kê biến thể của component trong design (focus, đang nhập, lỗi, khoá...) và tạo lại trên web để so, tối đa khoảng 8 trạng thái mỗi màn. Phần so này cần figma-console. Chỉ báo lệch **mới** của trạng thái. Dòng "design không có", "web không tạo được" hoặc "chưa so" là phần QC tự kiểm.
+
+### Lưu ý
+
+- **Design vẽ trạng thái đã nhập** (tên frame kiểu `Login - Fill`): lệnh tự điền dữ liệu giống design trước khi đo, **không bấm nút gửi form**. Phần chỉ hiện sau khi gửi (đăng nhập sai, lỗi từ máy chủ) ghi vào "Chưa kiểm".
+- **Menu, dropdown, modal** mở ra khi bấm: ngoài phạm vi lệnh, QC tự kiểm.
+- **Script chưa so tự động** bóng và viền khi focus, màu chữ gợi ý (AI tự đối chiếu). Lỗi như icon khác hình, link trong câu bị đậm, căn lề chữ được AI bắt qua ảnh. Nên xem ảnh các dòng này trước khi chuyển bug.
+- **Biến thể tên khó hiểu** (ví dụ `Active` bên cạnh `Focused`, `Input`): lệnh không đoán, ghi "chưa so" và một câu hỏi cho designer.
 
 **Cài một lần** (cần Node 18 trở lên; command không tự cài):
 
@@ -204,7 +226,7 @@ cd .claude/scripts/ui_compare && npm install && npx playwright install chromium
 
 **Trang cần đăng nhập:** không cần chuẩn bị gì. Khi web chuyển về màn đăng nhập, AI mở trình duyệt để bạn tự đăng nhập, mở đúng trang cần so rồi **đóng cửa sổ**; phiên lưu ở `.claude/scripts/ui_compare/.auth/` (đã gitignore) và dùng lại lần sau. **Không gửi mật khẩu hay token vào chat.** Đã có file phiên Playwright thì truyền `--storage <file>`.
 
-**Cách hoạt động:** script đo số liệu DOM của web thật rồi so với số liệu Figma; AI ghép cặp item Figma ↔ web, script so từng cặp; so pixel làm bằng chứng, ảnh khác biệt là ảnh web có **khung đỏ** quanh vùng khác design. Kiểm thử bộ so sánh (từ `.claude/scripts/ui_compare`): `node tests/text_diff_test.mjs`, `node tests/report_html_test.mjs`, và `node tests/run_injection_tests.mjs ...` (tiêm 6 sai lệch giả lập, xem skill `ui_compare`).
+**Cách hoạt động:** script đo số liệu DOM của web thật rồi so với số liệu Figma; AI ghép cặp item Figma ↔ web, script so từng cặp; so pixel làm bằng chứng, ảnh khác biệt là ảnh web có **khung đỏ** quanh vùng khác design. Kiểm thử script, không cần mạng hay Figma (từ `.claude/scripts/ui_compare`): `for t in tests/*_test.mjs; do node "$t"; done`. `tests/run_injection_tests.mjs` (tiêm sai lệch giả lập để đo độ chính xác, xem skill `ui_compare`) hiện chỉ viết cho màn danh sách 1440px.
 
 ---
 
@@ -246,6 +268,7 @@ Lưu ý:
 | Lệnh báo chưa đọc được Figma | Mở Figma Desktop, chạy plugin trên đúng file trong link, đợi **Connected**; hoặc bật connector chính thức |
 | Connector chính thức báo hết lượt | Chuyển sang cách 2 (figma-console) |
 | `/ui-compare` dừng, đòi `npm install` | Chạy lệnh cài ở mục "So sánh UI với design" |
+| `/ui-compare` không mở được trang (`localhost` từ chối kết nối) | Bật lại dev server của web (ví dụ `npm run dev`), đợi trang mở được rồi gửi lại lệnh |
 | Trang web chuyển về màn đăng nhập | Đăng nhập trong cửa sổ trình duyệt mà `/ui-compare` mở ra rồi đóng cửa sổ; lần sau dùng lại phiên đó |
 | `/export-xlsx` báo thiếu `openpyxl` | `pip3 install openpyxl` |
 | Không thấy lệnh khi gõ `/` | Claude Code phải mở ở thư mục gốc project |

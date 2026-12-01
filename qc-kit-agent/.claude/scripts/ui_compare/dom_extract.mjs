@@ -3,11 +3,13 @@
 //
 // Dùng:
 //   node dom_extract.mjs --url <URL> --width 1440 [--height 900] --out dom-1440.json
-//        [--shot act-full-1440.png] [--wait 1500] [--steps steps.json] [--storage state.json] [--eval script.js]
+//        [--figma figma-1440.json (lấy chiều cao cửa sổ = chiều cao khung design)] [--shot act-full-1440.png] [--wait 1500] [--steps steps.json] [--storage state.json] [--eval script.js]
 //
 // Ra: <out> (cây phần tử, xem skill ui_compare) và ảnh toàn trang <shot> (mặc định cùng tên, đuôi .png).
 // --steps: file JSON, mảng bước thao tác trước khi đo, ví dụ
 //   [{"click":"text=スポット"}, {"fill":["input[name=q]","abc"]}, {"wait":500}]
+//   Thêm cho trạng thái: {"hover":"<selector>"}, {"focus":"<selector>"}, {"press":"Tab"} (phím; viền focus của nút chỉ hiện khi tới bằng phím),
+//   {"blur":true} (bỏ focus). Trạng thái hover/focus được giữ nguyên khi chụp và đo.
 // --storage: file trạng thái đăng nhập của Playwright (QC tự đăng nhập, không đưa mật khẩu vào chat).
 // --eval: file JS chạy trong trang sau các bước `--steps`, trước khi đo (dùng để tiêm lỗi giả lập khi kiểm thử bộ so sánh,
 //         xem tests/run_injection_tests.mjs). Chỉ thay đổi trang trong trình duyệt đang đo, không đụng vào site thật.
@@ -17,7 +19,9 @@ import { parseArgs, need, launchBrowser, readJson } from './lib.mjs';
 
 const a = parseArgs(process.argv);
 need(a, ['url', 'width', 'out']);
-const width = +a.width, height = +(a.height || 900);
+const width = +a.width;
+// --figma: lấy chiều cao cửa sổ bằng chiều cao khung design (cửa sổ thấp hơn làm vị trí và gợi ý ghép lệch)
+const height = +(a.height || (a.figma ? readJson(a.figma).frame.height : 0) || 900);
 const shot = typeof a.shot === 'string' ? a.shot : a.out.replace(/\.json$/i, '') + '.png';
 
 const browser = await launchBrowser();
@@ -34,7 +38,12 @@ if (a.steps) {
   for (const s of readJson(a.steps)) {
     if (s.click) await page.locator(s.click).first().click();
     else if (s.fill) await page.locator(s.fill[0]).first().fill(s.fill[1]);
+    else if (s.hover) await page.locator(s.hover).first().hover();
+    else if (s.focus) await page.locator(s.focus).first().focus();
+    else if (s.press) await page.keyboard.press(s.press);
+    else if (s.blur) await page.evaluate(() => document.activeElement && document.activeElement.blur());
     else if (s.wait) await page.waitForTimeout(s.wait);
+    else throw new Error('Bước không hiểu: ' + JSON.stringify(s));
     await page.waitForTimeout(300);
   }
   await page.waitForLoadState('networkidle').catch(() => {});
@@ -65,7 +74,13 @@ const data = await page.evaluate(() => {
         const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ')
           .replace(/\s+/g, ' ').trim().slice(0, 60);
         const attrs = {};
-        for (const k of ['role', 'type', 'alt', 'aria-label']) if (el.getAttribute(k)) attrs[k] = el.getAttribute(k);
+        for (const k of ['role', 'type', 'alt', 'aria-label', 'placeholder', 'aria-haspopup', 'aria-expanded']) if (el.getAttribute(k)) attrs[k] = el.getAttribute(k);
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true') attrs.disabled = 'true';
+        if (el === document.activeElement && el !== document.body) attrs.focused = 'true';
+        if (cs.cursor === 'pointer') attrs.pointer = 'true';
+        // màu chữ gợi ý không nằm trong style của chính ô nhập; ghi riêng để so trạng thái ô trống
+        if (el.placeholder) attrs.placeholderColor = getComputedStyle(el, '::placeholder').color;
+        if ((el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.value === '') attrs.empty = 'true';
         if (el.tagName === 'IMG') attrs.src = (el.currentSrc || el.src || '').split('/').pop().split('?')[0];
         idx = nodes.length;
         nodes.push({
@@ -82,6 +97,11 @@ const data = await page.evaluate(() => {
             radius: px(cs.borderTopLeftRadius),
             borderWidth: px(cs.borderTopWidth), borderColor: cs.borderTopColor,
             opacity: +cs.opacity, boxShadow: cs.boxShadow === 'none' ? '' : cs.boxShadow,
+            ...(/gradient\(/.test(cs.backgroundImage) ? { bgGradient: true } : {}),
+            // căn lề chữ: design (figma-console) chưa trả giá trị này nên không so tự động; ghi lại để AI đối chiếu với ảnh
+            textAlign: cs.textAlign,
+            // viền focus thường là outline, không phải border; ghi lại để AI so trạng thái focus (không so tự động)
+            ...(cs.outlineStyle !== 'none' && px(cs.outlineWidth) ? { outline: `${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineColor}` } : {}),
           },
         });
       }
