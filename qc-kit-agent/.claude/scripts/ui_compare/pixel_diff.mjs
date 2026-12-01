@@ -15,7 +15,7 @@
 //   compared        đã so (có strict, aligned)
 //   not_comparable  thiếu dữ liệu: chưa có ảnh Figma, khối ảo, thiếu phần tử, id không có trong dữ liệu
 //   skipped         chủ động bỏ qua: nằm trong exclude, bị --only loại, ảnh quá lớn so với giới hạn xử lý
-//   invalid_capture ảnh/vùng cắt không hợp lệ: ảnh Figma sai tỉ lệ so với node (không 1:1), vùng web nằm ngoài ảnh chụp,
+//   invalid_capture ảnh/vùng cắt không hợp lệ: ảnh Figma sai tỉ lệ so với node (không 1:1), vùng cắt vượt ra ngoài ảnh chụp,
 //                   ảnh chụp sai tỉ lệ so với viewport, không đọc được ảnh
 // Ra: <out>/pixel.json, <out>/act-img/<id>.png (ảnh web đã cắt, đã căn), <out>/diff/<id>.png (khác biệt sau khi căn),
 //     <out>/diff-strict/<id>.png (khác biệt khi chưa căn, chỉ tạo nếu offset khác 0).
@@ -123,10 +123,14 @@ for (const p of pairs) {
   const fimgFlat = crop(fimg, 0, 0, fimg.width, fimg.height);
   // Đoán lề bóng đổ đối xứng, rồi dò ±S px.
   const mx = Math.floor((fimg.width - fn.w) / 2), my = Math.floor((fimg.height - fn.h) / 2);
-  const x0 = Math.round(dn.x) - mx, y0 = Math.round(dn.y) - my;
+  // Khung web khác bề rộng khung design (thường là chữ: web ôm sát chữ, design rộng cả hàng): neo theo căn lề chữ của
+  // web để chữ hai bên chồng lên nhau, thay vì luôn neo mép trái (cắt lệch, có khi tràn khỏi ảnh chụp).
+  const al = dn.style?.textAlign;
+  const ax = Math.abs(fn.w - dn.w) <= 1 ? 0 : al === 'center' ? (dn.w - fn.w) / 2 : al === 'right' || al === 'end' ? dn.w - fn.w : 0;
+  const x0 = Math.round(dn.x + ax) - mx, y0 = Math.round(dn.y) - my;
   // vùng cắt phải nằm trong ảnh chụp (ít nhất 90% diện tích)
   const ix = Math.max(0, Math.min(shot.width, x0 + fimg.width) - Math.max(0, x0)), iy = Math.max(0, Math.min(shot.height, y0 + fimg.height) - Math.max(0, y0));
-  if ((ix * iy) / (fimg.width * fimg.height) < 0.9) { out('invalid_capture', `vùng web (${Math.round(dn.x)},${Math.round(dn.y)}) nằm ngoài ảnh chụp ${shot.width}x${shot.height}`, { figmaImage, imageSize: [fimg.width, fimg.height] }); continue; }
+  if ((ix * iy) / (fimg.width * fimg.height) < 0.9) { out('invalid_capture', `vùng cắt ${fimg.width}x${fimg.height} tại (${x0},${y0}) vượt ra ngoài ảnh chụp ${shot.width}x${shot.height} (khung design ${nodeSize.join('x')}, khung web ${Math.round(dn.w)}x${Math.round(dn.h)})`, { figmaImage, imageSize: [fimg.width, fimg.height] }); continue; }
   const cmpAt = (dx, dy) => { const c = crop(shot, x0 + dx, y0 + dy, fimg.width, fimg.height); return { c, n: pixelmatch(fimgFlat.data, c.data, null, fimg.width, fimg.height, { threshold: TH }), dx, dy }; };
   const strict = cmpAt(0, 0);
   let best = strict;

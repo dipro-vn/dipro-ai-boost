@@ -321,11 +321,19 @@ def run(tc_path, spec_path=None, analysis_path=None, gen_rules=False):
 
     # K10 placeholder
     for t in tcs:
+        # Tên field có giá trị cụ thể trong Test Data (nhãn trước ':' hoặc '=' ở đầu dòng)
+        td_keys = {re.split(r"[:=]", p, 1)[0].strip().lower()
+                   for p in re.split(r"<br\s*/?>", t.get("Test Data", "")) if re.search(r"[:=]\s*\S", p)}
+        td_keys = {k for k in td_keys if len(k) >= 3}
         for col in ("Test Data", "Steps"):
             hits = set()
             for part in re.split(r"<br\s*/?>", t.get(col, "")):
                 part = re.sub(r"^\s*\d+\.\s*", "", part)
-                if ":" in part:
+                if col == "Steps" and any(k in part.lower() for k in td_keys):
+                    continue                                # bước nhắc field đã có giá trị trong Test Data
+                if "=" in part:
+                    target = part.rsplit("=", 1)[1]         # "Nhãn = giá trị": chỉ xét giá trị, không xét nhãn
+                elif ":" in part:
                     target = part.split(":", 1)[1]          # chỉ xét phần giá trị sau dấu ':'
                 elif len(part.split()) <= 8:
                     target = part                           # dòng ngắn không có giá trị cụ thể

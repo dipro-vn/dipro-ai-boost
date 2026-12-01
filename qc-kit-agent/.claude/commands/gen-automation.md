@@ -29,7 +29,7 @@ Thực hiện **Section 1** từ skill `automation_engineer`:
 ## Bước 2 — Chọn phạm vi TC
 
 Thực hiện **Section 2**:
-- Liệt kê TC từ `test-cases.md`, đề xuất phạm vi mặc định theo mục `## High Risk & E2E`: TC của Bảng 2 (E2E) trước, rồi Bảng 1 (nhóm high risk) nếu có.
+- Liệt kê TC từ `[module]-testcases-vN.md`, đề xuất phạm vi mặc định theo mục `## High Risk & E2E`: TC của Bảng 2 (E2E) trước, rồi Bảng 1 (nhóm high risk) nếu có.
 - **Hỏi user xác nhận danh sách TC** trước khi sang Bước 3 — đây là checkpoint bắt buộc duy nhất.
 
 ## Bước 3 — MCP Recon
