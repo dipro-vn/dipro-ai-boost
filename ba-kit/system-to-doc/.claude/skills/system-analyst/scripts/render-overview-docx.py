@@ -234,11 +234,8 @@ def main():
     add_table(doc, ["Repo ID", "Loại", "Stack", "Cho site"],
               [[r.get("Repo ID"), r.get("Kind"), r.get("Stack"), r.get("For Site")]
                for r in data["11_Repo"]] or [[DASH, "Không có source code"]])
-    figma = meta.get("figma_input_url", "")
     add_table(doc, ["Hạng mục", "Giá trị"], [
         ["Database", db_mode],
-        ["Figma đầu vào", "Có" if figma and figma not in (S.NEED_CONFIRM, DASH, "NO") else "Không"],
-        ["Crawl mode", meta.get("crawl_mode")],
         ["Tài khoản (vai trò)", ", ".join(role_names(meta, data["10_Site"])) or S.NEED_CONFIRM],
     ])
 
@@ -263,18 +260,21 @@ def main():
     doc.add_heading(BIZ_SECTIONS[0], level=2)
     doc.add_paragraph(biz.get("overview") or S.NEED_CONFIRM)
     doc.add_heading(BIZ_SECTIONS[1], level=2)
-    if links.get("flow"):
-        add_figma(doc, links["flow"], "toàn bộ luồng — Figma Output 1")
     for f in biz.get("flows", []):
         doc.add_heading(f["title"], level=3)
         if f.get("actor"):
             doc.add_paragraph("Người thực hiện: %s" % f["actor"])
+        # Agent chạy archify cho TỪNG flow, ghi path PNG vào business.flows[i].flow_image
+        if f.get("flow_image") and os.path.isfile(f["flow_image"]):
+            from docx.shared import Emu
+            sec = doc.sections[-1]
+            doc.add_picture(f["flow_image"],
+                            width=Emu(sec.page_width - sec.left_margin - sec.right_margin))
+            doc.add_paragraph("Hình: luồng %s (Archify)" % f["title"]).italic = True
         for i, st in enumerate(f.get("steps", []), 1):
             doc.add_paragraph("%d. %s" % (i, st))
         if f.get("screens"):
             doc.add_paragraph("Màn hình liên quan: %s" % ", ".join(f["screens"]))
-        if f.get("figma"):
-            add_figma(doc, f["figma"], f["title"])
         if need(f):
             doc.add_paragraph(need(f))
     doc.add_heading(BIZ_SECTIONS[2], level=2)
@@ -289,7 +289,10 @@ def main():
 
     # 3
     doc.add_heading(CHAPTERS[3], level=1)
-    doc.add_paragraph("Số màn hình theo site và loại. Danh sách chi tiết: O5 Basic Design.")
+    total_screens = sum((r[1] or 0) for r in cnt["sites"]) if cnt["sites"] else 0
+    total_sites = len(cnt["sites"])
+    doc.add_paragraph("Tổng: %d website · %d màn hình. Chi tiết luồng màn: 04_Flow/BUSINESS_FLOW.html và DETAIL_FLOW.html."
+                      % (total_sites, total_screens))
     add_table(doc, ["Site", "Số màn hình"] + SCREEN_TYPES, cnt["sites"])
 
     # 4
@@ -308,9 +311,8 @@ def main():
         doc.add_paragraph("Không được cấp dump/kết nối DB và không có migration/ORM để suy ra "
                           "(db_mode=NONE).")
     else:
-        doc.add_paragraph("Nguồn: %s. Danh sách bảng/cột đầy đủ: O3 DB doc." % db_mode)
+        doc.add_paragraph("Nguồn: %s. Chi tiết: 03_DB/DB_Doc.xlsx · sơ đồ ERD: 03_DB/ERD.png." % db_mode)
         add_table(doc, ["Chỉ số DB", "Giá trị"], cnt["db"])
-        add_figma(doc, links.get("db"), "sơ đồ DB (ERD)")
 
     # 6
     doc.add_heading(CHAPTERS[6], level=1)

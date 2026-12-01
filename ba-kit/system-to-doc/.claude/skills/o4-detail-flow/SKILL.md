@@ -19,7 +19,10 @@
 - [ ] Browser mở không lỗi JS
 - [ ] Mỗi function có ≥ 1 scenario
 - [ ] Mỗi scenario có ≥ 1 start (num=1) + ≥ 1 end (type=terminal hoặc error)
-- [ ] Mỗi scenario có ≥ 1 decision node HOẶC ghi rõ "luồng tuyến tính, không rẽ nhánh"
+- [ ] Mỗi scenario có `approval` status (wait/doing/done)
+- [ ] **Điền ĐỦ 2 bản DATA_VI + DATA_JP** (dual language)
+- [ ] Toggle Tiếng Việt / 日本語 hoạt động — swap data + nhãn confirm_opts/mode/legend
+- [ ] Nút ⚠ trên node mở popup lỗi — click thử ít nhất 1 lần OK
 - [ ] Self-check PASS (§3)
 
 ---

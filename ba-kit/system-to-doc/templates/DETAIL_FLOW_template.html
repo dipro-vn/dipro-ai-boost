@@ -6,300 +6,357 @@
 <title>Luồng chi tiết từng chức năng</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;font-size:13px}
-#header{background:#1e293b;border-bottom:1px solid #334155;padding:14px 20px}
-#header h1{font-size:16px;font-weight:700;color:#f1f5f9}
-#header p{font-size:11px;color:#94a3b8;margin-top:3px}
-#lang-btn{position:fixed;top:14px;right:20px;background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:11px}
+body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN',sans-serif;background:#0b1220;color:#e5e7eb;font-size:12px;line-height:1.4}
 
-/* Top function tabs (A/B/C...) */
-#fn-tabs{background:#1e293b;border-bottom:1px solid #334155;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
-.fn-tab{padding:8px 12px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-size:12px;color:#94a3b8}
-.fn-tab:hover{color:#60a5fa}
-.fn-tab.active{color:#60a5fa;border-bottom-color:#60a5fa;font-weight:600}
-.fn-tab .count{color:#f59e0b;font-size:10px;margin-left:3px}
+/* ── Header ── */
+#header{padding:14px 20px 8px;background:#111827;border-bottom:1px solid #1f2937}
+#header h1{font-size:18px;font-weight:700;color:#f9fafb}
+#header p{font-size:11px;color:#9ca3af;margin-top:4px;max-width:900px}
 
-/* Sub scenario tabs */
-#sub-tabs{background:#0f172a;border-bottom:1px solid #1e293b;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
-.sub-tab{padding:6px 10px;cursor:pointer;border-radius:4px;white-space:nowrap;font-size:11px;color:#94a3b8;margin:4px 0}
-.sub-tab:hover{background:#1e293b;color:#60a5fa}
-.sub-tab.active{background:#2563eb;color:#fff;font-weight:600}
-.sub-tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;background:#22c55e}
+/* ── Top lang toggle ── */
+#top-ctl{position:absolute;top:14px;right:20px;display:flex;gap:4px}
+.lang-btn{padding:4px 10px;background:#1f2937;border:1px solid #374151;border-radius:4px;cursor:pointer;font-size:11px;color:#d1d5db}
+.lang-btn.active{background:#14b8a6;color:#fff;border-color:#14b8a6}
+
+/* ── Top function tabs (A/B/C...) ── */
+#fn-tabs{background:#111827;padding:0 20px 10px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #1f2937;align-items:center}
+.fn-tab{padding:7px 13px;cursor:pointer;background:#1f2937;border-radius:4px;font-size:11px;color:#d1d5db;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.fn-tab:hover{background:#374151}
+.fn-tab.active{background:#14b8a6;color:#fff;font-weight:600}
+.fn-tab .cnt{color:#fbbf24;font-size:10px}
+#open-q-badge{margin-left:auto;background:#1f2937;color:#fbbf24;padding:5px 10px;border-radius:4px;font-size:11px;border:1px solid #374151}
+
+/* ── Sub scenario tabs ── */
+#sub-tabs{background:#0b1220;padding:8px 20px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #1f2937}
+.sub-tab{padding:5px 10px;cursor:pointer;border-radius:4px;white-space:nowrap;font-size:10.5px;color:#9ca3af;background:#1f2937;display:inline-flex;align-items:center;gap:5px}
+.sub-tab:hover{background:#374151;color:#d1d5db}
+.sub-tab.active{background:#115e59;color:#ccfbf1;border:1px solid #14b8a6}
+.sub-tab .dot{width:6px;height:6px;border-radius:50%;background:#22c55e}
 .sub-tab .dot.err{background:#ef4444}
+.sub-tab .dot.wait{background:#fbbf24}
 
-/* Flow modes */
-#flow-mode{padding:0 20px;background:#1e293b;border-bottom:1px solid #334155;display:flex;gap:4px}
-.mode-btn{padding:6px 12px;cursor:pointer;color:#94a3b8;font-size:11px;border-bottom:2px solid transparent}
-.mode-btn.active{color:#60a5fa;border-bottom-color:#60a5fa;font-weight:600}
-.mode-btn .badge{background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;margin-left:4px}
+/* ── Scenario header ── */
+#sc-head{padding:12px 20px 4px;background:#0b1220}
+#sc-head h2{font-size:14px;color:#f9fafb;font-weight:600}
+#sc-head p{font-size:11px;color:#9ca3af;margin-top:4px;max-width:1000px}
 
-#legend{background:#1e293b;border-top:1px solid #334155;padding:6px 20px;display:flex;gap:16px;font-size:10px;color:#94a3b8;flex-wrap:wrap}
+/* ── Confirm status + mode row ── */
+#confirm-row{padding:6px 20px 4px;background:#0b1220;display:flex;gap:16px;font-size:11px;color:#d1d5db;align-items:center;flex-wrap:wrap}
+#confirm-row .lbl{color:#9ca3af}
+.chip{padding:3px 8px;border-radius:12px;background:#1f2937;border:1px solid #374151;font-size:10.5px;cursor:pointer;color:#d1d5db}
+.chip.active{background:#14b8a6;color:#fff;border-color:#14b8a6}
+.chip.red{background:#7f1d1d;color:#fecaca;border-color:#991b1b}
+
+#mode-row{padding:6px 20px;background:#0b1220;display:flex;gap:4px}
+.mode-btn{padding:6px 12px;cursor:pointer;color:#9ca3af;font-size:11px;background:#1f2937;border-radius:4px;border:1px solid #374151}
+.mode-btn.active{background:#115e59;color:#ccfbf1;border-color:#14b8a6}
+.mode-btn .badge{margin-left:6px;background:#dc2626;color:#fff;border-radius:10px;padding:0 6px;font-size:9px}
+
+/* ── Legend ── */
+#legend{padding:6px 20px;background:#0b1220;display:flex;gap:14px;font-size:10px;color:#9ca3af;flex-wrap:wrap;border-bottom:1px solid #1f2937}
 .leg{display:flex;align-items:center;gap:5px}
-.leg-box{width:12px;height:12px;border-radius:3px}
+.leg-sw{width:12px;height:10px;border-radius:2px}
 
-/* Main flow area */
-#flow-area{padding:16px 20px;overflow-x:auto;min-height:60vh}
-#flow-info{margin-bottom:14px}
-#flow-info h2{font-size:14px;color:#f1f5f9;margin-bottom:4px}
-#flow-info p{font-size:11px;color:#94a3b8;line-height:1.5}
+/* ── Instruction ── */
+#instr{padding:8px 20px;background:#0b1220;font-size:11px;color:#9ca3af;font-style:italic}
 
-/* Swimlane */
-.swimlane{display:flex;min-width:max-content;border:1px solid #334155;border-radius:6px;overflow:hidden}
-.lane-labels{display:flex;flex-direction:column;background:#1e293b;border-right:1px solid #334155;min-width:130px}
-.lane-label{padding:16px 10px;border-bottom:1px solid #334155;font-size:11px;font-weight:600;color:#cbd5e1;min-height:110px;display:flex;align-items:center}
-.lane-label:last-child{border-bottom:none}
-.lane-content{display:flex;flex-direction:column;flex:1;min-width:max-content}
-.lane-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #334155;min-height:110px;position:relative}
+/* ── Swimlane ── */
+#swim{padding:0 20px 20px;overflow-x:auto;min-height:40vh}
+.swimlane{border:1px solid #1f2937;border-radius:4px;background:#0b1220;min-width:max-content}
+.lane-row{display:flex;border-bottom:1px solid #1f2937;align-items:center;min-height:120px}
 .lane-row:last-child{border-bottom:none}
+.lane-label{flex:0 0 120px;padding:12px 10px;background:#111827;color:#d1d5db;font-size:11px;font-weight:600;align-self:stretch;display:flex;align-items:center;border-right:1px solid #1f2937}
+.lane-content{display:flex;align-items:center;gap:10px;padding:14px 16px;flex:1}
 
-/* Flow nodes */
-.node{background:#1e40af;border:1px solid #3b82f6;border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#dbeafe;min-width:130px;max-width:180px;position:relative;cursor:pointer}
-.node:hover{filter:brightness(1.15)}
-.node .num{position:absolute;top:-8px;left:-8px;background:#60a5fa;color:#0f172a;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+/* ── Nodes ── */
+.node{background:#115e59;border:1.5px solid #14b8a6;border-radius:6px;padding:10px 12px;font-size:11px;color:#ccfbf1;min-width:140px;max-width:220px;position:relative;cursor:default}
+.node.system{background:#1e3a5f;border-color:#60a5fa;color:#dbeafe}
+.node.decision{background:#7c2d12;border-color:#ea580c;color:#fed7aa;border-radius:12px}
+.node.error{background:#7f1d1d;border-color:#ef4444;color:#fecaca;border-style:dashed}
+.node.terminal{background:#064e3b;border-color:#10b981;color:#a7f3d0;border-radius:18px}
+.node .num{position:absolute;top:-10px;left:-8px;background:#14b8a6;color:#0b1220;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
 .node .errs{position:absolute;top:-10px;right:-6px;background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;font-weight:700;cursor:pointer}
-.node.decision{background:#7c2d12;border-color:#ea580c;color:#fed7aa}
-.node.system{background:#4c1d95;border-color:#a855f7;color:#e9d5ff}
-.node.error{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
-.node.terminal{background:#064e3b;border-color:#10b981;color:#a7f3d0;border-radius:20px}
-.node .caption{font-size:9px;color:#94a3b8;margin-top:2px}
+.node .caption{font-size:9.5px;color:#9ca3af;margin-top:4px;font-style:italic}
 
-/* Arrow */
-.arrow{color:#64748b;font-size:14px;font-weight:700}
-.arrow-label{font-size:9px;color:#94a3b8;background:#1e293b;padding:1px 4px;border-radius:3px;border:1px solid #334155}
+/* ── Arrow ── */
+.arrow-wrap{display:flex;flex-direction:column;align-items:center;min-width:40px}
+.arrow{color:#6b7280;font-size:16px;font-weight:700}
+.arrow-label{font-size:9px;color:#9ca3af;background:#1f2937;padding:1px 5px;border-radius:3px;margin-bottom:2px;white-space:nowrap}
 
-/* Error panel */
-#err-panel{margin-top:16px;background:#1e293b;border:1px solid #7f1d1d;border-radius:6px;padding:12px;display:none}
+/* ── Error panel ── */
+#err-panel{margin:12px 20px;background:#1f2937;border-left:3px solid #ef4444;border-radius:0 4px 4px 0;padding:12px;display:none}
 #err-panel h3{color:#fecaca;font-size:12px;margin-bottom:8px}
-.err-item{padding:8px;border-left:3px solid #ef4444;margin-bottom:6px;font-size:11px;color:#e2e8f0;background:#0f172a;border-radius:0 4px 4px 0}
-.err-item .err-id{color:#fbbf24;font-weight:700;margin-right:6px}
-.err-item .err-action{color:#86efac;font-size:10px;margin-top:3px}
+.err-item{padding:8px;border-left:2px solid #ef4444;margin-bottom:6px;background:#0b1220;border-radius:0 4px 4px 0}
+.err-item .err-id{color:#fbbf24;font-weight:700;margin-right:6px;font-size:10px}
+.err-item .err-txt{color:#e5e7eb;font-size:11px}
+.err-item .err-action{color:#86efac;font-size:10px;margin-top:4px}
 
-#source-bar{background:#1e293b;color:#64748b;padding:6px 20px;font-size:10px;border-top:1px solid #334155}
+/* ── Source ── */
+#source{background:#111827;color:#6b7280;padding:8px 20px;font-size:10px;border-top:1px solid #1f2937}
 </style>
 </head>
 <body>
 
 <script>
 /* ══════════════════════════════════════════
-   DATA — Agent điền vào đây
+   DATA — Agent điền. Có 2 bản VI + JP.
 ══════════════════════════════════════════ */
-const DATA = {
+const DATA_VI = {
   project: "{{PROJECT_NAME}}",
-  subtitle: "Luồng chi tiết từng chức năng · click ⚠ để xem lỗi",
+  subtitle: "Tài liệu giải thích luồng bình thường, bất thường và cách xử lý. Bấm ⚠ đỏ để xem lỗi.",
   source: "{{SOURCE_REFS}}",
-
-  /* Danh sách function, map 1-1 với groups trong BUSINESS_FLOW */
+  open_q: 0,
   functions: [
     {
-      id: "A",
-      name: "{{FUNCTION_A_NAME}}",   /* VD: "Đăng ký · hợp đồng" */
-      scenarios: [
+      "id":"A","name":"{{FN_A_NAME}}","count":"0/0",
+      "scenarios":[
         {
-          id: "A.1",
-          name: "{{SCENARIO_A1_NAME}}",   /* VD: "HĐ mới" */
-          desc: "{{SCENARIO_A1_DESC}}",
-          lanes: [
-            /* Mỗi lane = 1 actor */
+          "id":"A.1","name":"{{SC_A1_NAME}}",
+          "desc":"{{SC_A1_DESC}}",
+          "approval":"wait",  /* wait|doing|done */
+          "lanes":[
             {"id":"client","name":"{{ACTOR_CLIENT}}"},
             {"id":"ops","name":"{{ACTOR_OPS}}"},
-            {"id":"system","name":"{{ACTOR_SYSTEM}}"}
+            {"id":"sys","name":"{{ACTOR_SYS}}"}
           ],
-          /* Nodes = bước; sắp xếp từ trái sang phải */
-          nodes: [
-            {
-              "id":"n1","lane":"client","type":"normal","num":1,
-              "text":"{{STEP_1_TEXT}}",
-              "caption":"{{STEP_1_CAPTION}}",
-              "to":["n2"], "label":""
-            },
-            {
-              "id":"n2","lane":"ops","type":"normal","num":2,
-              "text":"{{STEP_2_TEXT}}",
-              "caption":"","to":["n3"],"label":""
-            },
-            {
-              "id":"n3","lane":"system","type":"system","num":3,
-              "text":"{{STEP_3_TEXT}}",
-              "caption":"","to":["n4"],"label":"",
-              "errors":[
-                /* Lỗi gắn tại node này — click badge để xem */
-                {"id":"e1","text":"{{ERROR_1_TEXT}}","handle":"{{ERROR_1_HANDLE}}"}
-              ]
-            },
-            {
-              "id":"n4","lane":"ops","type":"decision","num":4,
-              "text":"{{DECISION_TEXT}}?",
-              "to":["n5","n6"],"label":"YES/NO"
-            },
-            {
-              "id":"n5","lane":"ops","type":"terminal","num":5,
-              "text":"{{END_SUCCESS}}",
-              "to":[],"label":""
-            },
-            {
-              "id":"n6","lane":"ops","type":"error","num":6,
-              "text":"{{END_FAIL}}",
-              "to":[],"label":""
-            }
+          "nodes":[
+            {"id":"n1","lane":"client","type":"normal","num":1,
+             "text":"{{STEP_1_TEXT}}","caption":"{{STEP_1_CAPTION}}",
+             "to":"n2","arrow_label":""},
+            {"id":"n2","lane":"sys","type":"system","num":2,
+             "text":"{{STEP_2_TEXT}}","caption":"",
+             "to":"n3","arrow_label":"",
+             "errors":[{"id":"e1","text":"{{ERR_1_TEXT}}","handle":"{{ERR_1_HANDLE}}"}]},
+            {"id":"n3","lane":"ops","type":"terminal","num":3,
+             "text":"{{STEP_END_TEXT}}","caption":"",
+             "to":"","arrow_label":""}
           ]
-        },
-        {
-          id: "A.2",
-          name: "{{SCENARIO_A2_NAME}}",
-          desc: "{{SCENARIO_A2_DESC}}",
-          lanes: [],
-          nodes: []
         }
-        /* Thêm scenarios tương tự */
       ]
     }
-    /* Thêm functions B, C, D... */
+  ]
+};
+const DATA_JP = {
+  project: "{{PROJECT_NAME_JP}}",
+  subtitle: "通常・異常フローと対処方法の説明。⚠赤をクリックで詳細。",
+  source: "{{SOURCE_REFS}}",
+  open_q: 0,
+  functions: [
+    {
+      "id":"A","name":"{{FN_A_NAME_JP}}","count":"0/0",
+      "scenarios":[
+        {
+          "id":"A.1","name":"{{SC_A1_NAME_JP}}",
+          "desc":"{{SC_A1_DESC_JP}}",
+          "approval":"wait",
+          "lanes":[
+            {"id":"client","name":"{{ACTOR_CLIENT_JP}}"},
+            {"id":"ops","name":"{{ACTOR_OPS_JP}}"},
+            {"id":"sys","name":"{{ACTOR_SYS_JP}}"}
+          ],
+          "nodes":[
+            {"id":"n1","lane":"client","type":"normal","num":1,
+             "text":"{{STEP_1_TEXT_JP}}","caption":"","to":"n2","arrow_label":""},
+            {"id":"n2","lane":"sys","type":"system","num":2,
+             "text":"{{STEP_2_TEXT_JP}}","caption":"","to":"n3","arrow_label":"",
+             "errors":[{"id":"e1","text":"{{ERR_1_TEXT_JP}}","handle":"{{ERR_1_HANDLE_JP}}"}]},
+            {"id":"n3","lane":"ops","type":"terminal","num":3,
+             "text":"{{STEP_END_TEXT_JP}}","caption":"","to":"","arrow_label":""}
+          ]
+        }
+      ]
+    }
   ]
 };
 
-const LEGEND = [
-  {color:"#1e40af",label:"Bước bình thường"},
-  {color:"#4c1d95",label:"Hệ thống tự động"},
-  {color:"#7c2d12",label:"Điểm quyết định (YES/NO)"},
-  {color:"#7f1d1d",label:"Nhánh lỗi"},
-  {color:"#064e3b",label:"Kết thúc (success)"}
-];
+const TXT = {
+  vi: {open_q:"Cần xác nhận", confirm_label:"Xác nhận với khách:",
+       confirm_opts:[{v:"wait",t:"Chưa xác nhận"},{v:"doing",t:"Đang xác nhận"},{v:"done",t:"Khách đã xác nhận"}],
+       mode:[{v:"normal",t:"Luồng chính"},{v:"error",t:"Bất thường"}],
+       legend:[{sw:"#115e59",t:"Bình thường"},{sw:"#7f1d1d",t:"Sự cố"},{sw:"#1e3a5f",t:"Xử lý"},{sw:"#064e3b",t:"Kết quả"}],
+       instr:"Bấm ⚠ đỏ để xem sự cố ở bước đó và cách xử lý.",
+       src_label:"Nguồn:", err_at:"Lỗi tại bước", handle:"Xử lý"},
+  jp: {open_q:"要確認", confirm_label:"顧客確認:",
+       confirm_opts:[{v:"wait",t:"未確認"},{v:"doing",t:"確認中"},{v:"done",t:"顧客確認済"}],
+       mode:[{v:"normal",t:"メインフロー"},{v:"error",t:"異常系"}],
+       legend:[{sw:"#115e59",t:"通常"},{sw:"#7f1d1d",t:"事故"},{sw:"#1e3a5f",t:"処理"},{sw:"#064e3b",t:"結果"}],
+       instr:"⚠赤をクリックでステップのエラーと対処を表示。",
+       src_label:"出典:", err_at:"ステップ", handle:"対処"}
+};
 </script>
 
-<button id="lang-btn" onclick="toggleLang()">日本語</button>
-<div id="header">
-  <h1 id="title-el"></h1>
-  <p id="sub-el"></p>
+<div id="top-ctl">
+  <button class="lang-btn active" data-lang="vi" onclick="switchLang('vi')">Tiếng Việt</button>
+  <button class="lang-btn" data-lang="jp" onclick="switchLang('jp')">日本語</button>
 </div>
+<div id="header"><h1 id="h-title"></h1><p id="h-sub"></p></div>
 <div id="fn-tabs"></div>
 <div id="sub-tabs"></div>
-<div id="flow-mode">
-  <div class="mode-btn active" data-mode="normal">Luồng bình thường</div>
-  <div class="mode-btn" data-mode="error">Luồng lỗi <span class="badge" id="err-count">0</span></div>
-</div>
+<div id="sc-head"></div>
+<div id="confirm-row"></div>
+<div id="mode-row"></div>
 <div id="legend"></div>
-<div id="flow-area">
-  <div id="flow-info"></div>
-  <div id="flow-swim"></div>
-  <div id="err-panel"></div>
-</div>
-<div id="source-bar">Nguồn: <span id="src-el"></span></div>
+<div id="instr"></div>
+<div id="swim"></div>
+<div id="err-panel"></div>
+<div id="source"><span id="src-label">Nguồn:</span> <span id="src-text"></span></div>
 
 <script>
-let currentFn = DATA.functions[0]?.id;
-let currentSc = DATA.functions[0]?.scenarios[0]?.id;
-let currentMode = 'normal';
+let LANG='vi', DATA=DATA_VI, currentFn=null, currentSc=null, currentMode='normal';
 
-function init() {
-  document.getElementById('title-el').textContent = `Luồng chi tiết — ${DATA.project}`;
-  document.getElementById('sub-el').textContent = DATA.subtitle;
-  document.getElementById('src-el').textContent = DATA.source;
-  renderLegend();
-  renderFnTabs();
-  renderSubTabs();
-  renderFlow();
-  document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
-    currentMode=b.dataset.mode;
-    document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
-    b.classList.add('active');
-    renderFlow();
-  });
+function init(){
+  currentFn = DATA.functions[0]?.id;
+  currentSc = DATA.functions[0]?.scenarios[0]?.id;
+  render();
 }
 
-function renderLegend(){
-  document.getElementById('legend').innerHTML = LEGEND.map(l=>
-    `<div class="leg"><div class="leg-box" style="background:${l.color}"></div>${l.label}</div>`
-  ).join('');
+function switchLang(l){
+  LANG=l; DATA = (l==='jp') ? DATA_JP : DATA_VI;
+  document.documentElement.setAttribute('lang', l);
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active', b.dataset.lang===l));
+  render();
+}
+
+function render(){
+  const t = TXT[LANG];
+  document.getElementById('h-title').textContent =
+    (LANG==='jp'?'処理フロー — ':'Sơ đồ luồng xử lý — ') + DATA.project;
+  document.getElementById('h-sub').textContent = DATA.subtitle;
+  document.getElementById('src-label').textContent = t.src_label;
+  document.getElementById('src-text').textContent = DATA.source;
+  document.getElementById('instr').textContent = t.instr;
+  renderFnTabs(); renderSubTabs(); renderScHead(); renderConfirm(); renderMode(); renderLegend(); renderFlow();
 }
 
 function renderFnTabs(){
-  const el = document.getElementById('fn-tabs');
-  el.innerHTML = DATA.functions.map(f=>{
-    const errCount = f.scenarios.reduce((n,s)=>n+s.nodes.reduce((m,x)=>m+(x.errors?.length||0),0),0);
-    return `<div class="fn-tab${f.id===currentFn?' active':''}" onclick="selFn('${f.id}')">${f.id} ${f.name}${errCount>0?`<span class="count">⚠${errCount}</span>`:''}</div>`;
+  const t = TXT[LANG];
+  const el=document.getElementById('fn-tabs');
+  const tabs = DATA.functions.map(f=>{
+    const errs = f.scenarios.reduce((n,s)=>n+s.nodes.reduce((m,x)=>m+(x.errors?.length||0),0),0);
+    const errStr = errs>0 ? `<span class="cnt">⚠${errs}</span>` : '';
+    const cntStr = f.count ? `<span class="cnt" style="color:#9ca3af">${f.count}</span>` : '';
+    return `<div class="fn-tab${f.id===currentFn?' active':''}" onclick="selFn('${f.id}')">${f.id} ${f.name}${cntStr}${errStr}</div>`;
   }).join('');
+  el.innerHTML = tabs + `<div id="open-q-badge">? ${t.open_q} (${DATA.open_q||0})</div>`;
 }
 
 function selFn(id){
-  currentFn = id;
+  currentFn=id;
   const fn = DATA.functions.find(f=>f.id===id);
   currentSc = fn.scenarios[0]?.id;
-  renderFnTabs(); renderSubTabs(); renderFlow();
+  render();
 }
 
 function renderSubTabs(){
   const fn = DATA.functions.find(f=>f.id===currentFn);
-  const el = document.getElementById('sub-tabs');
+  const el=document.getElementById('sub-tabs');
   el.innerHTML = fn.scenarios.map(s=>{
     const errs = s.nodes.reduce((n,x)=>n+(x.errors?.length||0),0);
-    return `<div class="sub-tab${s.id===currentSc?' active':''}" onclick="selSc('${s.id}')"><span class="dot${errs>0?' err':''}"></span>${s.id} ${s.name}</div>`;
+    const dot = errs>0 ? 'err' : (s.approval==='wait' ? 'wait' : '');
+    const nameShort = s.name.length>18 ? s.name.slice(0,16)+'…' : s.name;
+    return `<div class="sub-tab${s.id===currentSc?' active':''}" onclick="selSc('${s.id}')"><span class="dot ${dot}"></span>${nameShort}</div>`;
   }).join('');
 }
 
-function selSc(id){ currentSc=id; renderSubTabs(); renderFlow(); }
+function selSc(id){ currentSc=id; render(); }
+
+function renderScHead(){
+  const sc = getSc();
+  if(!sc){ document.getElementById('sc-head').innerHTML=''; return; }
+  document.getElementById('sc-head').innerHTML =
+    `<h2>${sc.id} ${sc.name}</h2><p>${sc.desc||''}</p>`;
+}
+
+function renderConfirm(){
+  const t = TXT[LANG];
+  const sc = getSc();
+  if(!sc){ document.getElementById('confirm-row').innerHTML=''; return; }
+  const chips = t.confirm_opts.map(o=>
+    `<span class="chip ${sc.approval===o.v?'active':''}">${o.t}</span>`
+  ).join('');
+  document.getElementById('confirm-row').innerHTML =
+    `<span class="lbl">${t.confirm_label}</span>${chips}`;
+}
+
+function renderMode(){
+  const t = TXT[LANG];
+  const sc = getSc();
+  const totalErr = sc ? sc.nodes.reduce((n,x)=>n+(x.errors?.length||0),0) : 0;
+  const el=document.getElementById('mode-row');
+  el.innerHTML = t.mode.map(m=>{
+    const badge = m.v==='error' && totalErr>0 ? `<span class="badge">${totalErr}</span>` : '';
+    return `<div class="mode-btn${m.v===currentMode?' active':''}" onclick="setMode('${m.v}')">${m.t}${badge}</div>`;
+  }).join('');
+}
+
+function setMode(v){ currentMode=v; renderMode(); renderFlow(); }
+
+function renderLegend(){
+  const t = TXT[LANG];
+  document.getElementById('legend').innerHTML = t.legend.map(l=>
+    `<div class="leg"><div class="leg-sw" style="background:${l.sw}"></div>${l.t}</div>`
+  ).join('');
+}
+
+function getSc(){
+  const fn = DATA.functions.find(f=>f.id===currentFn);
+  if(!fn) return null;
+  return fn.scenarios.find(s=>s.id===currentSc) || fn.scenarios[0];
+}
 
 function renderFlow(){
-  const fn = DATA.functions.find(f=>f.id===currentFn);
-  const sc = fn.scenarios.find(s=>s.id===currentSc);
-  if(!sc){ document.getElementById('flow-swim').innerHTML='<p style="color:#64748b;padding:40px;text-align:center">(Chưa có dữ liệu scenario)</p>'; return; }
+  const sc = getSc();
+  const swim = document.getElementById('swim');
+  const panel = document.getElementById('err-panel');
+  if(!sc){ swim.innerHTML=''; panel.style.display='none'; return; }
 
-  document.getElementById('flow-info').innerHTML = `<h2>${sc.id} ${sc.name}</h2><p>${sc.desc}</p>`;
-
-  /* Count errors */
-  const totalErr = sc.nodes.reduce((n,x)=>n+(x.errors?.length||0),0);
-  document.getElementById('err-count').textContent = totalErr;
-
-  /* Filter nodes by mode */
   const showNodes = currentMode==='error'
-    ? sc.nodes.filter(n=>n.type==='error' || n.errors?.length>0 || n.type==='decision')
+    ? sc.nodes.filter(n=>n.type==='error'||n.errors?.length>0||n.type==='decision')
     : sc.nodes;
 
-  /* Render swimlane */
   const lanes = sc.lanes.map(l=>{
-    const nodesInLane = showNodes.filter(n=>n.lane===l.id);
-    const nodesHtml = nodesInLane.map((n,i)=>{
-      const nextLabel = n.label ? `<span class="arrow-label">${n.label}</span>` : '';
+    const nodes = showNodes.filter(n=>n.lane===l.id);
+    const rowHtml = nodes.map((n,i)=>{
       const errBadge = n.errors?.length ? `<span class="errs" onclick="showErrs('${n.id}')">⚠${n.errors.length}</span>` : '';
-      const arrow = i<nodesInLane.length-1 ? `<span class="arrow">→</span>${nextLabel}` : '';
-      return `<div class="node ${n.type}" title="${n.caption||''}">
+      const captionHtml = n.caption ? `<div class="caption">${n.caption}</div>` : '';
+      const nodeBox = `<div class="node ${n.type||''}">
         <div class="num">${n.num}</div>${errBadge}
-        ${n.text}
-        ${n.caption?`<div class="caption">${n.caption}</div>`:''}
-      </div>${arrow}`;
+        ${n.text}${captionHtml}
+      </div>`;
+      const arrow = i<nodes.length-1 ? `<div class="arrow-wrap">${n.arrow_label?`<span class="arrow-label">${n.arrow_label}</span>`:''}<span class="arrow">→</span></div>` : '';
+      return nodeBox + arrow;
     }).join('');
-    return `<div class="lane-row">${nodesHtml || '<span style="color:#475569;font-size:11px">(không có bước ở lane này)</span>'}</div>`;
+    return `<div class="lane-row">
+      <div class="lane-label">${l.name}</div>
+      <div class="lane-content">${rowHtml || '<span style="color:#4b5563;font-size:10px">—</span>'}</div>
+    </div>`;
   }).join('');
 
-  const laneLabels = sc.lanes.map(l=>`<div class="lane-label">${l.name}</div>`).join('');
+  swim.innerHTML = `<div class="swimlane">${lanes}</div>`;
 
-  document.getElementById('flow-swim').innerHTML = `<div class="swimlane">
-    <div class="lane-labels">${laneLabels}</div>
-    <div class="lane-content">${lanes}</div>
-  </div>`;
-
-  /* Collect all errors for panel */
-  const allErrs = sc.nodes.flatMap(n=>(n.errors||[]).map(e=>({...e,node:n.text,nodeNum:n.num})));
+  /* Error panel */
+  const allErrs = sc.nodes.flatMap(n=>(n.errors||[]).map(e=>({...e,node:n.text,num:n.num})));
   if(allErrs.length>0 && currentMode==='error'){
-    document.getElementById('err-panel').style.display='block';
-    document.getElementById('err-panel').innerHTML = `<h3>⚠ Danh sách lỗi của scenario này (${allErrs.length})</h3>` +
+    const t = TXT[LANG];
+    panel.style.display='block';
+    panel.innerHTML = `<h3>⚠ ${allErrs.length} ${LANG==='jp'?'件のエラー':'lỗi trong scenario này'}</h3>` +
       allErrs.map(e=>`<div class="err-item">
-        <span class="err-id">${e.id}</span>@ bước ${e.nodeNum} (${e.node}): ${e.text}
-        <div class="err-action">↳ Xử lý: ${e.handle}</div>
+        <span class="err-id">[${e.id}]</span>
+        <span class="err-txt">${t.err_at} ${e.num} (${e.node}): ${e.text}</span>
+        <div class="err-action">↳ ${t.handle}: ${e.handle}</div>
       </div>`).join('');
   } else {
-    document.getElementById('err-panel').style.display='none';
+    panel.style.display='none';
   }
 }
 
 function showErrs(nodeId){
-  const fn = DATA.functions.find(f=>f.id===currentFn);
-  const sc = fn.scenarios.find(s=>s.id===currentSc);
+  const t = TXT[LANG];
+  const sc = getSc();
   const node = sc.nodes.find(n=>n.id===nodeId);
-  const list = node.errors.map(e=>`• [${e.id}] ${e.text}\n  Xử lý: ${e.handle}`).join('\n\n');
-  alert(`Lỗi tại bước ${node.num} "${node.text}":\n\n${list}`);
+  const list = node.errors.map(e=>`• [${e.id}] ${e.text}\n  ${t.handle}: ${e.handle}`).join('\n\n');
+  alert(`${t.err_at} ${node.num} "${node.text}":\n\n${list}`);
 }
-
-function toggleLang(){ alert('Bản tiếng Nhật: điền DATA_JP tương tự DATA và swap tại đây'); }
 
 init();
 </script>

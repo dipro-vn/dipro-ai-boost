@@ -3,205 +3,218 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Luồng nghiệp vụ</title>
+<title>Luồng nghiệp vụ (toàn cảnh)</title>
 <style>
 /* ── Reset & base ── */
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',sans-serif;background:#f4f4f6;color:#222;font-size:13px}
+body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN',sans-serif;background:#f8f9fb;color:#1f2937;font-size:12px;line-height:1.4}
+
 /* ── Header ── */
-#header{background:#fff;border-bottom:1px solid #ddd;padding:14px 20px}
-#header h1{font-size:16px;font-weight:700;color:#1a1a2e}
-#header p{font-size:11px;color:#888;margin-top:3px}
-/* ── Tab nav ── */
-#tabs{background:#fff;border-bottom:1px solid #ddd;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
-.tab{padding:8px 14px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-size:12px;color:#555}
-.tab:hover{color:#2563eb}
-.tab.active{color:#2563eb;border-bottom-color:#2563eb;font-weight:600}
-/* ── Legend ── */
-#legend{background:#fff;border-bottom:1px solid #eee;padding:6px 20px;display:flex;gap:16px;font-size:11px;color:#555;flex-wrap:wrap}
+#header{padding:14px 20px 8px;background:#fff;border-bottom:1px solid #e5e7eb}
+#header h1{font-size:18px;font-weight:700;color:#111827}
+#header p{font-size:11px;color:#6b7280;margin-top:4px;max-width:900px}
+
+/* ── Top controls ── */
+#top-ctl{position:absolute;top:14px;right:20px;display:flex;gap:4px}
+.lang-btn{padding:4px 10px;background:#fff;border:1px solid #d1d5db;border-radius:4px;cursor:pointer;font-size:11px;color:#374151}
+.lang-btn.active{background:#2563eb;color:#fff;border-color:#2563eb}
+
+/* ── Tab row ── */
+#tabs{background:#fff;padding:0 20px 10px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #e5e7eb}
+.tab{padding:6px 12px;border-radius:4px;background:#f3f4f6;cursor:pointer;font-size:11px;color:#374151;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.tab:hover{background:#e5e7eb}
+.tab.active{background:#1f2937;color:#fff}
+.tab .cnt{color:#f59e0b;font-weight:600}
+
+/* ── Legend row ── */
+#legend{background:#f3f4f6;padding:6px 20px;display:flex;gap:16px;font-size:10px;color:#4b5563;flex-wrap:wrap;border-bottom:1px solid #e5e7eb}
 .leg{display:flex;align-items:center;gap:5px}
-.leg-box{width:14px;height:14px;border-radius:3px;border:1px solid #ccc}
-/* ── Main ── */
-#main{padding:16px 20px;overflow-x:auto}
-/* ── Actor columns ── */
-.actor-header{display:flex;border-bottom:2px solid #d1d5db;margin-bottom:0;min-width:max-content}
-.actor-col-head{flex:1;min-width:140px;padding:8px 10px;text-align:center;font-size:11px;font-weight:600;color:#374151;background:#e9ecef;border-right:1px solid #d1d5db;border-top:1px solid #d1d5db}
-.actor-col-head:last-child{border-right:none}
-/* ── Process groups ── */
-.proc-group{display:flex;border-bottom:1px solid #e5e7eb;min-width:max-content;position:relative}
-.proc-label{width:36px;min-width:36px;background:#374151;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:10px 4px;font-weight:700;font-size:13px;border-bottom:1px solid #4b5563}
-.proc-label .err{font-size:9px;color:#fbbf24;margin-top:4px}
-.proc-cells{display:flex;flex:1;min-width:max-content;position:relative}
-.cell{flex:1;min-width:140px;padding:10px 8px;border-right:1px solid #e5e7eb;min-height:80px;position:relative}
-.cell:last-child{border-right:none}
+.leg-sw{width:16px;height:12px;border-radius:2px}
+.leg-ln{width:30px;height:2px}
+.leg-arr{display:inline-block;margin-left:2px;color:#6b7280}
+
+/* ── Main board ── */
+#main{padding:14px 20px;overflow-x:auto;min-height:60vh}
+
+/* ── Actor header ── */
+.actor-header{display:flex;background:#e5e7eb;border:1px solid #d1d5db;border-radius:4px 4px 0 0;min-width:1100px}
+.actor-label{flex:0 0 40px;padding:8px}
+.actor-col{flex:1;min-width:130px;padding:10px 8px;text-align:center;font-size:10px;font-weight:600;color:#1f2937;border-left:1px solid #d1d5db}
+
+/* ── Process group row ── */
+.group{display:flex;border:1px solid #d1d5db;border-top:none;min-width:1100px;position:relative}
+.group-side{flex:0 0 150px;background:#111827;color:#fff;padding:12px 10px;display:flex;flex-direction:column;justify-content:flex-start}
+.group-letter{display:inline-block;width:20px;height:20px;background:#374151;border-radius:3px;text-align:center;line-height:20px;font-weight:700;margin-right:6px}
+.group-title{font-size:12px;font-weight:600}
+.group-meta{font-size:10px;color:#fbbf24;margin-top:4px}
+.group-cells{display:flex;flex:1;min-height:100px;background:#fff;position:relative}
+.cell{flex:1;min-width:130px;border-left:1px solid #e5e7eb;padding:10px 6px;position:relative}
+.cell:first-child{border-left:none}
+
 /* ── Nodes ── */
-.node{background:#dbeafe;border:1px solid #93c5fd;border-radius:6px;padding:6px 8px;font-size:11px;line-height:1.4;color:#1e3a5f;margin-bottom:6px;position:relative;cursor:default}
-.node.system{background:#e9d5ff;border-color:#a855f7;color:#4a1d96}
-.node.external{background:#d1fae5;border-color:#34d399;color:#064e3b}
-.node.auto{background:#fef3c7;border-color:#f59e0b;color:#78350f}
-.node.other{background:#f3f4f6;border-color:#9ca3af;color:#374151}
-.node .err-badge{position:absolute;top:-8px;right:-6px;background:#ef4444;color:#fff;border-radius:10px;padding:1px 5px;font-size:9px;font-weight:700}
-/* ── Arrows ── */
-.arrow-row{display:flex;align-items:center;padding:0 8px;font-size:10px;color:#6b7280;min-width:max-content}
-.arrow{flex:1;text-align:center;border-top:1px dashed #9ca3af;padding:2px 0;color:#9ca3af}
-/* ── Lang toggle ── */
-#lang-btn{position:fixed;top:14px;right:20px;background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:11px}
-/* ── Source ── */
-#source-bar{background:#1f2937;color:#9ca3af;padding:6px 20px;font-size:10px;position:sticky;bottom:0}
+.node{background:#dbeafe;border:1px solid #93c5fd;border-radius:4px;padding:6px 8px;font-size:10.5px;color:#1e3a5f;margin-bottom:6px;line-height:1.3;position:relative;max-width:150px}
+.node.system{background:#ccfbf1;border-color:#5eead4;color:#134e4a}
+.node.external{background:#f3f4f6;border-color:#9ca3af;color:#374151;border-style:dashed}
+.node.manual{background:#fef3c7;border-color:#fbbf24;color:#78350f}
+
+/* ── Source bar ── */
+#source{background:#f3f4f6;color:#6b7280;padding:8px 20px;font-size:10px;border-top:1px solid #e5e7eb}
 </style>
 </head>
 <body>
 
-<!-- ══════════════════════════════════════════
-     DATA — Agent điền vào đây
-══════════════════════════════════════════ -->
 <script>
-const DATA = {
-  /* Thông tin dự án */
+/* ══════════════════════════════════════════
+   DATA — Agent điền. Có 2 bản VI + JP.
+══════════════════════════════════════════ */
+const DATA_VI = {
   project: "{{PROJECT_NAME}}",
   subtitle: "Toàn cảnh luồng nghiệp vụ theo nhóm chức năng",
-  source: "{{SOURCE_REFS}}",   /* VD: "inventory.md · scan-repo.py output" */
-
-  /* Actors = cột ngang */
+  source: "{{SOURCE_REFS}}",
   actors: [
-    /* { id, name, type: "user|system|external|partner" } */
-    {"id":"u1","name":"{{ACTOR_1}}","type":"user"},
-    {"id":"s1","name":"{{ACTOR_2_SYSTEM}}","type":"system"},
-    {"id":"e1","name":"{{ACTOR_3_EXTERNAL}}","type":"external"}
+    {"id":"pn","name":"{{ACTOR_PN}}","type":"user"},
+    {"id":"op","name":"{{ACTOR_OPS}}","type":"user"},
+    {"id":"sys","name":"{{ACTOR_SYSTEM}}","type":"system"},
+    {"id":"ext","name":"{{ACTOR_EXT}}","type":"external"}
   ],
-
-  /* Process groups = nhóm hàng dọc */
   groups: [
     {
-      "id":"A",
-      "name":"{{GROUP_A_NAME}}",    /* VD: "Đăng ký · hợp đồng" */
-      "errorCount": 0,
+      "id":"A","name":"{{GROUP_A_NAME}}","meta":"Đơn (AP-)","anomalies":0,
       "steps": [
-        /*
-          step = 1 node trong 1 ô actor
-          actorId: id actor sở hữu bước này
-          text: mô tả hành động (ngắn, khách đọc được)
-          type: normal|system|external|auto
-          to: ["stepId2"] — kết nối tới bước nào
-          label: text trên mũi tên (nếu có)
-        */
-        {"id":"A1","actorId":"u1","text":"{{STEP_A1}}","type":"normal","to":["A2"],"label":""},
-        {"id":"A2","actorId":"s1","text":"{{STEP_A2}}","type":"system","to":["A3"],"label":""},
-        {"id":"A3","actorId":"u1","text":"{{STEP_A3}}","type":"normal","to":[],"label":""}
-      ]
-    },
-    {
-      "id":"B",
-      "name":"{{GROUP_B_NAME}}",
-      "errorCount": 0,
-      "steps": [
-        {"id":"B1","actorId":"u1","text":"{{STEP_B1}}","type":"normal","to":["B2"],"label":""},
-        {"id":"B2","actorId":"s1","text":"{{STEP_B2}}","type":"auto","to":[],"label":""}
+        {"id":"A1","actorId":"pn","text":"{{STEP_A1}}","type":"normal","to":"A2","arrow_label":""},
+        {"id":"A2","actorId":"op","text":"{{STEP_A2}}","type":"normal","to":"A3","arrow_label":""},
+        {"id":"A3","actorId":"sys","text":"{{STEP_A3}}","type":"system","to":"","arrow_label":""}
       ]
     }
-    /* Thêm groups tương tự cho C, D, E... */
+    /* Thêm groups B, C, D... */
+  ]
+};
+const DATA_JP = {
+  project: "{{PROJECT_NAME_JP}}",
+  subtitle: "業務フロー全体像（機能グループ別）",
+  source: "{{SOURCE_REFS}}",
+  actors: [
+    {"id":"pn","name":"{{ACTOR_PN_JP}}","type":"user"},
+    {"id":"op","name":"{{ACTOR_OPS_JP}}","type":"user"},
+    {"id":"sys","name":"{{ACTOR_SYSTEM_JP}}","type":"system"},
+    {"id":"ext","name":"{{ACTOR_EXT_JP}}","type":"external"}
+  ],
+  groups: [
+    {
+      "id":"A","name":"{{GROUP_A_NAME_JP}}","meta":"申請 (AP-)","anomalies":0,
+      "steps": [
+        {"id":"A1","actorId":"pn","text":"{{STEP_A1_JP}}","type":"normal","to":"A2","arrow_label":""},
+        {"id":"A2","actorId":"op","text":"{{STEP_A2_JP}}","type":"normal","to":"A3","arrow_label":""},
+        {"id":"A3","actorId":"sys","text":"{{STEP_A3_JP}}","type":"system","to":"","arrow_label":""}
+      ]
+    }
   ]
 };
 
-/* Legend labels */
-const LEGEND = [
-  {color:"#dbeafe",border:"#93c5fd",label:"Hành động trong hệ thống (người thao tác)"},
-  {color:"#e9d5ff",border:"#a855f7",label:"Hệ thống tự động"},
-  {color:"#d1fae5",border:"#34d399",label:"Việc ngoài hệ thống"},
-  {color:"#fef3c7",border:"#f59e0b",label:"Tự động / batch"}
-];
+const LEGEND = {
+  vi:[
+    {sw:"#dbeafe",bd:"#93c5fd",label:"Việc trong hệ thống (người thao tác)"},
+    {sw:"#ccfbf1",bd:"#5eead4",label:"Hệ thống tự động"},
+    {sw:"#f3f4f6",bd:"#9ca3af",label:"Việc ngoài hệ thống"},
+    {sw:"#fef3c7",bd:"#fbbf24",label:"Cần xác nhận"}
+  ],
+  jp:[
+    {sw:"#dbeafe",bd:"#93c5fd",label:"システム内作業"},
+    {sw:"#ccfbf1",bd:"#5eead4",label:"自動処理"},
+    {sw:"#f3f4f6",bd:"#9ca3af",label:"システム外作業"},
+    {sw:"#fef3c7",bd:"#fbbf24",label:"要確認"}
+  ]
+};
 </script>
 
-<button id="lang-btn" onclick="toggleLang()">日本語</button>
+<div id="top-ctl">
+  <button class="lang-btn active" data-lang="vi" onclick="switchLang('vi')">Tiếng Việt</button>
+  <button class="lang-btn" data-lang="jp" onclick="switchLang('jp')">日本語</button>
+</div>
 <div id="header">
-  <h1 id="title-el"></h1>
-  <p id="sub-el"></p>
+  <h1 id="h-title"></h1>
+  <p id="h-sub"></p>
 </div>
 <div id="tabs"></div>
 <div id="legend"></div>
 <div id="main"></div>
-<div id="source-bar">Nguồn: <span id="src-el"></span></div>
+<div id="source"><span id="src-label">Nguồn:</span> <span id="src-text"></span></div>
 
 <script>
-/* ── Render ── */
+let LANG = 'vi';
+let DATA = DATA_VI;
 let currentGroup = 'ALL';
 
-function init() {
-  document.getElementById('title-el').textContent = `Luồng nghiệp vụ — ${DATA.project}`;
-  document.getElementById('sub-el').textContent = DATA.subtitle;
-  document.getElementById('src-el').textContent = DATA.source;
-  renderLegend();
+function init(){ render(); }
+
+function switchLang(lang){
+  LANG = lang;
+  DATA = (lang==='jp') ? DATA_JP : DATA_VI;
+  document.querySelectorAll('.lang-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.lang===lang);
+  });
+  document.documentElement.setAttribute('lang', lang);
+  document.getElementById('src-label').textContent = lang==='jp' ? '出典:' : 'Nguồn:';
+  render();
+}
+
+function render(){
+  document.getElementById('h-title').textContent =
+    (LANG==='jp' ? '業務フロー — ' : 'Luồng nghiệp vụ — ') + DATA.project;
+  document.getElementById('h-sub').textContent = DATA.subtitle;
+  document.getElementById('src-text').textContent = DATA.source;
   renderTabs();
+  renderLegend();
   renderMain();
 }
 
-function renderLegend() {
-  const el = document.getElementById('legend');
-  el.innerHTML = LEGEND.map(l =>
-    `<div class="leg"><div class="leg-box" style="background:${l.color};border-color:${l.border}"></div>${l.label}</div>`
-  ).join('') + `<div class="leg" style="margin-left:auto">
-    <svg width="30" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#374151" stroke-width="1.5"/><polygon points="26,3 30,6 26,9" fill="#374151"/></svg> Luồng bình thường
-  </div>
-  <div class="leg">
-    <svg width="30" height="12"><line x1="0" y1="6" x2="30" y2="6" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4"/><polygon points="26,3 30,6 26,9" fill="#9ca3af"/></svg> Mail / thông báo
-  </div>`;
-}
-
-function renderTabs() {
-  const container = document.getElementById('tabs');
-  const groups = [{id:'ALL',name:'Toàn cảnh'}].concat(DATA.groups.map(g=>({id:g.id,name:`${g.id} ${g.name}`})));
-  container.innerHTML = groups.map(g =>
-    `<div class="tab${g.id===currentGroup?' active':''}" onclick="selectGroup('${g.id}')">${g.name}</div>`
+function renderLegend(){
+  const el=document.getElementById('legend');
+  el.innerHTML = LEGEND[LANG].map(l =>
+    `<div class="leg"><div class="leg-sw" style="background:${l.sw};border:1px solid ${l.bd}"></div>${l.label}</div>`
   ).join('');
 }
 
-function selectGroup(id) {
-  currentGroup = id;
-  renderTabs();
-  renderMain();
+function renderTabs(){
+  const el=document.getElementById('tabs');
+  const all = (LANG==='jp' ? '全体像' : 'Toàn cảnh');
+  const items = [{id:'ALL',name:all,anomalies:0}].concat(DATA.groups);
+  el.innerHTML = items.map(g=>{
+    const anom = g.anomalies>0 ? `<span class="cnt">△${g.anomalies}</span>` : '';
+    const label = g.id==='ALL' ? g.name : `${g.id} · ${g.name}`;
+    return `<div class="tab${g.id===currentGroup?' active':''}" onclick="selGroup('${g.id}')">${label}${anom}</div>`;
+  }).join('');
 }
 
-function renderMain() {
-  const main = document.getElementById('main');
-  const groups = currentGroup === 'ALL' ? DATA.groups : DATA.groups.filter(g=>g.id===currentGroup);
+function selGroup(id){ currentGroup=id; render(); }
 
-  /* Actor header */
+function renderMain(){
+  const el=document.getElementById('main');
+  const groups = currentGroup==='ALL' ? DATA.groups : DATA.groups.filter(g=>g.id===currentGroup);
+
   const actorHeader = `<div class="actor-header">
-    <div style="width:36px;min-width:36px;background:#1f2937;border-top:1px solid #374151"></div>
-    ${DATA.actors.map(a=>`<div class="actor-col-head">${a.name}</div>`).join('')}
+    <div class="actor-label"></div>
+    ${DATA.actors.map(a=>`<div class="actor-col">${a.name}</div>`).join('')}
   </div>`;
 
-  /* Groups */
-  const groupsHtml = groups.map(g => {
+  const groupsHtml = groups.map(g=>{
     const cells = DATA.actors.map(actor => {
       const nodes = g.steps.filter(s=>s.actorId===actor.id);
-      const nodesHtml = nodes.map(n => `
-        <div class="node ${n.type}">
-          ${n.text}
-          ${n.errorRef?`<span class="err-badge">⚠</span>`:''}
-        </div>
-      `).join('');
+      const nodesHtml = nodes.map(n=>`<div class="node ${n.type||''}">${n.text}</div>`).join('');
       return `<div class="cell">${nodesHtml}</div>`;
     }).join('');
-
-    return `<div class="proc-group">
-      <div class="proc-label">
-        ${g.id}
-        ${g.errorCount>0?`<span class="err">△${g.errorCount}</span>`:''}
+    const anomStr = g.anomalies>0 ? `<div class="group-meta">△${g.anomalies}</div>` : '';
+    return `<div class="group">
+      <div class="group-side">
+        <div><span class="group-letter">${g.id}</span><span class="group-title">${g.name}</span></div>
+        ${anomStr}
+        <div style="font-size:10px;color:#9ca3af;margin-top:4px">${g.meta||''}</div>
       </div>
-      <div style="flex:0 0 auto;padding:10px 8px;min-width:120px;border-right:1px solid #e5e7eb;background:#f9fafb">
-        <strong style="font-size:11px">${g.name}</strong>
-      </div>
-      <div class="proc-cells">${cells}</div>
+      <div class="group-cells">${cells}</div>
     </div>`;
   }).join('');
 
-  main.innerHTML = actorHeader + groupsHtml;
-}
-
-function toggleLang() {
-  /* Placeholder — agent có thể thêm bản JP sau */
-  alert('Bản tiếng Nhật: điền DATA_JP tương tự DATA và swap tại đây');
+  el.innerHTML = actorHeader + groupsHtml;
 }
 
 init();

@@ -14,11 +14,11 @@
 
 ## DOD
 - [ ] File `01_Overview/Overview_<sys>_ver<N>.docx` tồn tại
-- [ ] Chương 1 có hình luồng nghiệp vụ từ Archify (PNG embedded)
-- [ ] Chương "Liên kết tài liệu" có **link tương đối** tới O2/O3/O4 HTML
-- [ ] Mở trong Word, link mở được (test trên máy local)
-- [ ] Gate V3 PASS
-- [ ] Self-check PASS
+- [ ] **Mỗi flow trong business.flows[] có 1 ảnh Archify dưới heading**
+- [ ] Chương 3 "Website & màn hình" có dòng **Tổng: N website · M màn hình**
+- [ ] Chương "Liên kết tài liệu" có link tương đối tới O2/O3/O4
+- [ ] **KHÔNG còn chữ "O5 Basic Design", "Figma"** trong docx
+- [ ] Gate V3 PASS + Self-check PASS
 
 ---
 
@@ -26,16 +26,19 @@
 
 ```
 Bước 1 — Đọc inventory.md → viết _internal/business.json
-  (tổng hợp từ 02_Screens + 03_API + 06_Roles → luồng nghiệp vụ cấp cao)
+  business.flows[] = mỗi luồng 1 object:
+    { title, actor, screens, steps, flow_image: "<sẽ điền ở bước 2>" }
 
-Bước 2 — [BẮT BUỘC, KHÔNG SKIP] Gọi skill archify
-  Input: _internal/business.json
-  Kiểu: workflow, theo vai khách/hệ thống/dịch vụ ngoài/nhân viên
-  Output: PNG → _internal/flow-overview.png
-  ⛔ Không được gọi render-overview-docx.py trước khi có PNG
+Bước 2 — [BẮT BUỘC] Gọi skill archify N lần — 1 PNG cho MỖI flow
+  Với mỗi flow in business.flows[]:
+    Input: steps + actors của flow đó
+    Output: PNG → _internal/archify/flow-<slug>.png
+    Ghi path vào business.flows[i].flow_image
+  ⛔ KHÔNG dùng 1 PNG tổng — phải N ảnh riêng từng luồng
 
-Bước 3 — Chạy render-overview-docx.py
-  Input: PNG + inventory + business.json + link O2/O3/O4
+Bước 3 — Chạy render-overview-docx.py (KHÔNG còn --flow-image và --figma-links)
+  Input: inventory + business.json + link O2/O3/O4
+  Script tự chèn ảnh dưới mỗi flow heading dựa trên flow_image field
   Output: Overview_<sys>_ver<N>.docx
 
 Bước 4 — Gate V3 (verify-overview.py)

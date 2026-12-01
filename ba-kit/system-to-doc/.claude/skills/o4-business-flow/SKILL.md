@@ -20,6 +20,8 @@
 - [ ] Có ≥ 2 Actor
 - [ ] Có ≥ 3 process group (A, B, C...)
 - [ ] Mỗi group có ≥ 2 step
+- [ ] **Điền ĐỦ 2 bản DATA_VI + DATA_JP** (dual language, user chuyển qua nút góc trên)
+- [ ] Toggle Tiếng Việt / 日本語 hoạt động — swap data source + title/subtitle/legend
 - [ ] Self-check PASS (§3)
 
 ---
