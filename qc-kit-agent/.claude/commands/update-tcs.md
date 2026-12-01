@@ -119,7 +119,7 @@ Mỗi phần spec v1 / v2 ngắn gọn, một câu, không quá ~120 ký tự. S
 
 ## Bước 6 — Ghi file và Changelog
 
-1. Tạo `changes.json` theo định dạng ở docstring của `xlsx_tcs.py`: `sheets.<tên sheet>.{delete, update, note, add}`.
+1. Tạo `changes.json` theo định dạng ở docstring của `xlsx_tcs.py`: `sheets.<tên sheet>.{delete, update, note, add}`. **Xuống dòng trong ô viết bằng `\n` thật, không viết `<br>`** (script tự đổi sang `<br>` khi ghi md; viết `<br>` sẽ bị mã hoá thành văn bản `&lt;br&gt;` làm vỡ dòng).
 2. `High Risk & E2E` (và sheet/mục khác không phải bảng TC) nếu còn nhắc ID TC đã xoá hoặc nội dung cũ (VD "2 review mới nhất"): sửa bằng `cells` (xlsx: toạ độ ô, VD `{"C17": "..."}`) hoặc `text_replace` (md: cặp `[chuỗi cũ, chuỗi mới]` theo section). ID đã xoá thay bằng `[đã xoá v2] <ID>`. Không tự thêm TC mới vào mục này; chỉ nhắc ở "Gợi ý" của báo cáo nếu có TC mới đáng đưa vào.
 3. `changelog`: `version`, `date`, `source` (tên file spec / `--note`), `rows` dạng `[ID, Giữ nguyên|Sửa|Xoá|Thêm|Cần xem lại, lý do ngắn, AC liên quan]`. **Không liệt kê TC giữ nguyên từng dòng**, chỉ ghi số lượng ở báo cáo.
 4. Chạy `write`. Script in số TC xoá/sửa/ghi chú/thêm và các `CẢNH BÁO` (ID không tìm thấy, cột không tồn tại). Có cảnh báo → sửa `changes.json` rồi chạy lại, không bỏ qua.

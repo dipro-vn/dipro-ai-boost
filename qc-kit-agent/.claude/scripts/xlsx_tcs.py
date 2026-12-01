@@ -22,6 +22,7 @@ trên với file `.md` (read/write chọn theo đuôi file). Khác biệt:
       (đặt ở cấp cao nhất của changes.json, cùng cấp với `sheets` và `changelog`)
   - mục `## Changelog` được tạo (cuối file) hoặc nối vào cuối chính section đó; xlsx: nối sau dòng cuối có dữ liệu của sheet `Changelog` (bỏ qua dòng trống do Google Sheet để lại).
   - Ký tự đặc biệt (< > & |) tự được mã hoá entity theo quy ước của md_to_xlsx.py.
+  - Xuống dòng trong ô: viết `\n` thật trong chuỗi JSON, KHÔNG viết `<br>` (sẽ bị mã hoá thành văn bản `&lt;br&gt;`).
 
 changes.json:
 {
