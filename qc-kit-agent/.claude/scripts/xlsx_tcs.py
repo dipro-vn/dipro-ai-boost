@@ -19,7 +19,7 @@ trên với file `.md` (read/write chọn theo đuôi file). Khác biệt:
   - `Notes` chưa có trong bảng md -> script tự thêm cột `Notes` vào bảng cần ghi chú;
   - `cells` không dùng cho md; thay bằng `text_replace`:
       "text_replace": {"High Risk & E2E": [["2 review mới nhất", "3 review mới nhất"]]}
-  - mục `## Changelog` được thêm/nối cuối file.
+  - mục `## Changelog` được tạo (cuối file) hoặc nối vào cuối chính section đó; xlsx: nối sau dòng cuối có dữ liệu của sheet `Changelog` (bỏ qua dòng trống do Google Sheet để lại).
   - Ký tự đặc biệt (< > & |) tự được mã hoá entity theo quy ước của md_to_xlsx.py.
 
 changes.json:
@@ -265,7 +265,11 @@ def cmd_write(src, changes_path, out):
     cl = changes.get("changelog")
     if cl:
         ws = wb[CHANGELOG_SHEET] if CHANGELOG_SHEET in wb.sheetnames else wb.create_sheet(CHANGELOG_SHEET)
-        r = ws.max_row + 2 if ws.max_row > 1 or ws["A1"].value else 1
+        # Không dùng ws.max_row: file tải từ Google Sheet có dimension phồng (~1000 dòng trống),
+        # ghi theo max_row sẽ đẩy changelog mới xuống tận dòng 1000+ (QC không thấy).
+        last = max((c.row for row in ws.iter_rows() for c in row
+                    if c.value is not None and norm(c.value) != ""), default=0)
+        r = last + 2 if last else 1
         ws.cell(r, 1).value = f"{cl.get('version', '')} — {cl.get('date', '')} — nguồn: {cl.get('source', '')}"
         ws.cell(r, 1).font = openpyxl.styles.Font(bold=True)
         r += 1
@@ -494,15 +498,23 @@ def md_write(src, changes_path, out):
 
     cl = changes.get("changelog")
     if cl:
-        while lines and lines[-1].strip() == "":
-            lines.pop()
-        if not any(re.match(r"^##\s+Changelog\s*$", l) for l in lines):
-            lines += ["", "## Changelog"]
-        lines += ["", f"**{cl.get('version', '')} — {cl.get('date', '')} — nguồn: {cl.get('source', '')}**", "",
-                  "| ID | Thay đổi | Lý do | AC liên quan |", "|---|---|---|---|"]
+        block = ["", f"**{cl.get('version', '')} — {cl.get('date', '')} — nguồn: {cl.get('source', '')}**", "",
+                 "| ID | Thay đổi | Lý do | AC liên quan |", "|---|---|---|---|"]
         for row in cl.get("rows", []):
-            lines.append(md_render([md_escape(x) for x in row]))
-        lines.append("")
+            block.append(md_render([md_escape(x) for x in row]))
+        block.append("")
+        # Chèn vào cuối section `## Changelog` hiện có (không nối cuối file: Changelog có thể
+        # không còn là section cuối, nối cuối file sẽ rơi vào section khác).
+        head = next((i for i, l in enumerate(lines) if re.match(r"^##\s+Changelog\s*$", l)), None)
+        if head is None:
+            while lines and lines[-1].strip() == "":
+                lines.pop()
+            lines += ["", "## Changelog"] + block
+        else:
+            end = next((i for i in range(head + 1, len(lines)) if re.match(r"^#{1,2}\s", lines[i])), len(lines))
+            while end > head + 1 and lines[end - 1].strip() == "":
+                end -= 1
+            lines[end:end] = block[:-1]
 
     Path(out).write_text("\n".join(lines), encoding="utf-8")
     print(f"Đã ghi {out} (file gốc giữ nguyên): "

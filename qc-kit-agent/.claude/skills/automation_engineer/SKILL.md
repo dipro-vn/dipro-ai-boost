@@ -31,7 +31,7 @@ Sử dụng skill này khi:
 - Cần chạy lại / mở rộng automation cho module đã automate 1 phần.
 
 **KHÔNG** sử dụng skill này khi:
-- Module chưa có `test-cases.md` → chạy `/gen-tcs` trước.
+- Module chưa có `[module]-testcases-vN.md` → chạy `/gen-tcs` trước.
 - Cần sinh manual test case → dùng `rbt_manual_testing`.
 - Cần test Selenium/Appium/API → ngoài phạm vi skill này (chỉ hỗ trợ Web qua Playwright).
 
@@ -166,7 +166,7 @@ Sử dụng skill này khi:
 # Section 2: Chọn phạm vi TC
 
 1. Đọc `testing/[module]/[module]-testcases-vN.md`, liệt kê toàn bộ TC (ID, Test Scenario, Traceability ID).
-2. Đọc mục `## High Risk & E2E` ở cuối `test-cases.md` (nếu có): Bảng 1 (nhóm TC high risk) và Bảng 2 (luồng E2E cần work trước).
+2. Đọc mục `## High Risk & E2E` ở cuối `[module]-testcases-vN.md` (nếu có): Bảng 1 (nhóm TC high risk) và Bảng 2 (luồng E2E cần work trước).
 3. Đề xuất phạm vi cho user chọn — **luôn hỏi, đây là checkpoint bắt buộc duy nhất trước khi tự động chạy hết các bước sau:**
 
    | Chế độ | Khi dùng |
@@ -254,7 +254,7 @@ Sử dụng skill này khi:
      });
    });
    ```
-3. Mỗi test PHẢI mang **TC ID** (cột `ID`, VD `HRD-004`) trong tên test và có comment liên kết cả hai ID gốc từ `test-cases.md`, dạng `// TC: HRD-004 | Trace: AC-03, Q-HRD-003`. TC ID dùng để map kết quả về report `automation-report-vN` và `BUG-<TC ID>`; Traceability ID chỉ để trace nguồn (nhiều TC dùng chung một AC).
+3. Mỗi test PHẢI mang **TC ID** (cột `ID`, VD `HRD-004`) trong tên test và có comment liên kết cả hai ID gốc từ `[module]-testcases-vN.md`, dạng `// TC: HRD-004 | Trace: AC-03, Q-HRD-003`. TC ID dùng để map kết quả về report `automation-report-vN` và `BUG-<TC ID>`; Traceability ID chỉ để trace nguồn (nhiều TC dùng chung một AC).
 4. Test data unique dùng `utils/test-data.ts`; credentials đọc từ `process.env`, không hardcode. Convention đặt tên biến credential: `<MODULE_NAME_UPPERCASE>_USERNAME` / `<MODULE_NAME_UPPERCASE>_PASSWORD` (module name viết hoa, ký tự không phải chữ/số thay bằng `_`) — thêm vào `.env` (và document dạng placeholder có comment trong `.env.example`) ngay lần đầu module cần đến.
 5. Mỗi test độc lập — không phụ thuộc thứ tự chạy hay state của test khác.
 

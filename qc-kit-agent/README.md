@@ -41,7 +41,13 @@ project-example/
 │   │   ├── [...]            # member tự thêm: các documents khác của module
 │   │   ├── [module-example]-analysis-v1.md   # output của /analyze-req (v2, v3... khi spec đổi)
 │   │   ├── [module-example]-testcases-v1.md  # output của /gen-tcs
-│   │   └── [module-example]-testcases-v1.xlsx  # output của /export-xlsx
+│   │   ├── [module-example]-testcases-v1.xlsx  # output của /export-xlsx
+│   │   ├── [module-example]-review-v1.md, [module-example]-review-detail-v1.md  # output của /review-tcs
+│   │   ├── [module-example]-spec-v2.md  # bản chụp spec do /update-tcs lưu
+│   │   ├── [module-example]-automation-report-v1.md  # output của /gen-automation
+│   │   ├── [module-example]-uicompare-v1.md (+ -phuluc, .html)  # output của /ui-compare
+│   │   ├── uicompare/v1/    # dữ liệu trung gian, ảnh của /ui-compare
+│   │   └── diagrams/        # diagram state/flow do /analyze-req vẽ (thử nghiệm)
 │   ├── [module-A]/
 │   └── [module-B]/
 ├── .mcp.json                # cấu hình MCP server, copy từ kit
@@ -157,7 +163,7 @@ Mọi file của module nằm trong `testing/[module]/`, **tên module = tên th
 |---------|-------|-------------|--------|
 | `/gen-automation` | `[module]-testcases-vN.md` | Đã có file TC, muốn sinh automation script chạy thật | `automation/` (pages/tests/utils) + `testing/[module]/[module]-automation-report-vN.md` (PASS / Nghi bug / Không chạy được) |
 
-> **Lưu ý:** Playwright MCP server (`@playwright/mcp`) phải được cài global và reachable trước khi chạy lần đầu.
+> **Lưu ý:** Playwright MCP server (`@playwright/mcp`) được `.mcp.json` tự chạy bằng `npx`; chấp nhận server khi Claude Code hỏi và cần mạng lần đầu.
 > Xem hướng dẫn cài đặt `playwright mcp` tại đây: https://docs.google.com/document/d/11qEffhyYP7zXdnWDAwqLTGgewIwZbxAfCwu6bFTxWPA/edit?tab=t.0
 
 ---
