@@ -12,8 +12,9 @@
 
 | Luồng | Lệnh | Spec |
 |---|---|---|
-| **1 — Baseline** — 1 lệnh, 2 giai đoạn: Giai đoạn 1 đọc source code → **điểm dừng** (báo xong, hỏi chạy tiếp hay dừng để review) → Giai đoạn 2 AI Playwright trên website (app → không có) | `/analyze-system` | `system-analyst.md` §3 |
-| **2 — Change Request** | `/change-request <file / link / nội dung>` | `.claude/sys-agent/flow-2-change-request.md` |
+| **1 — Baseline** — 1 lệnh xuyên suốt (không Playwright, không Figma, feedback 27/11/2026). Chạy 4 skill parallel: O2 API · O3 DB · O4 BUSINESS_FLOW.html · O4 DETAIL_FLOW.html → sau đó O1 Overview docx cuối cùng | `/analyze-system` | `system-analyst.md` §3 |
+| **(opt-in sau Luồng 1)** — Tài liệu màn hình chi tiết (ảnh thật + badge + P/Q từng item) | `/basic-design` | `.claude/agents/basic-design.md` |
+| **2 — Change Request** — **BẮT BUỘC** trỏ tới code FE (lấy màu) + website hiện tại (dùng tool đọc UI) trước khi vẽ CR-3 | `/change-request <file / link / nội dung>` | `.claude/sys-agent/flow-2-change-request.md` |
 
 **Môi trường — kit tự cài:** đầu Luồng 1 / Luồng 2 agent chạy `ensure-env.py` (thư viện Python · Playwright + Chromium · Figma MCP), thiếu thì tự cài. User **không** cài tay; chỉ bấm Authenticate Figma (`/mcp`) khi agent nhờ.
 
@@ -21,22 +22,38 @@
 
 **Input Luồng 1** (hỏi bằng `AskUserQuestion`, không đoán): Giai đoạn 1 — Source code (repo · FE/BE/Mobile · FE↔website) · Figma (tuỳ chọn: design hiện tại + link để vẽ flow) · web hay app. Giai đoạn 2 — Website (URL · tài khoản + quyền được dùng · READ/WRITE) + 4 câu an toàn (`preflight-questions.md` §0b).
 
-**Output Luồng 1** → `outputs/ver<N>_<DDMMYY>_<slug>/` (khảo sát lần đầu = ver1, chạy lại ghi vào ver1; ver<N+1> chỉ khi CR đã duyệt + code xong — `sys-agent/versioning.md`):
+**Output Luồng 1** → `outputs/ver<N>_<DDMMYY>_<slug>/` (feedback 27/11/2026 — gọn lại 4 output core, Playwright/Figma bỏ hoàn toàn):
 
-| # | Output | Giai đoạn | Gate |
+| # | Output | Skill | Gate |
 |---|---|---|---|
-| O1 | docx tổng hợp — phạm vi · tổng quan hệ thống (**hình luồng nghiệp vụ vẽ bằng skill `archify`**, PNG chèn thẳng) · **nghiệp vụ chính** (hệ thống làm gì · luồng · trạng thái, từ `business.json`) · 1 bảng tổng màn hình / API / DB (+ link ERD Figma) · liên kết ngoài. Không danh sách output, luồng tổng quan, phụ lục | 1 (cập nhật ở 2) | V3 |
-| O2 | API Documentation xlsx (+ batch) — không có sơ đồ API (code map) | 1 | V-API |
-| O3 | Database Documentation xlsx + ERD | 1 | V-DB |
-| O4 | Figma Output 1 (**use case**: Actor → đường đi → kết thúc, non-happy hàng dưới · Technology Stack · Sitemap Site → Actor → Nhóm → Màn) + Output 2 (**site → use case → section**) · chưa rõ ghi "Cần xác nhận — Q-xxx", không mã trạng thái trên hình | 1 | recheck bbox · phủ SC |
-| O5 | Basic Design xlsx, 1 file / site — giai đoạn 1: **bộ trích AST** (`ast/extract-screen.mjs`, ts-morph, kit tự cài) lấy dữ kiện từ code → LLM viết theo nghiệp vụ → `build-basic-design.py --spec … --ast-spec …`: tên màn dễ hiểu làm tên sheet · item người dùng thấy, required / maxlength từ code · mô tả nghiệp vụ (bấm → chuyển màn nào) · thông báo lỗi không ô trống · Giai đoạn 2 thêm ảnh đánh số | 1 · ảnh ở 2 | V-BD |
-| O6 | **Tuỳ chọn** (không chạy thì bỏ qua, README ghi ⬜) — Design System — chuẩn chung với designer-kit (= format Artifact type "Design System" của claude.ai), **dựng trên Base Design System chuẩn Nhật** `.claude/base-design-system/` (giá trị hệ thống thắng; phần không quan sát được lấy base, nhãn `[base]`), publish khi user đồng ý. Hệ thống không có DS → CR-3 dùng base tạm | 2 | V-DS |
-| O7 | Bug list (tuỳ chọn) — **1 sheet `Bug List`**: bug mức High / Urgent ảnh hưởng thao tác người dùng, từ code và / hoặc crawl website | 2 | V8 |
-| O8 | Hướng dẫn chạy local + môi trường md (dev đọc) — chỉ tên key cấu hình (`build-devsetup.py`) | 1 | V-DEV |
+| **O1** | docx tổng hợp — phạm vi · hình luồng nghiệp vụ (Archify PNG) · bảng tổng màn/API/DB · **link tương đối** tới O2 xlsx, O3 ERD png, O4 BUSINESS_FLOW.html, O4 DETAIL_FLOW.html | `.claude/skills/o1-overview/` | V3 |
+| **O2** | API Documentation xlsx — danh sách endpoint chi tiết | `.claude/skills/o2-api-doc/` | V-API |
+| **O3** | Database Documentation xlsx + ERD png | `.claude/skills/o3-db-doc/` | V-DB |
+| **O4 BF** | `04_Flow/BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh, Actor × Process Group (template cố định `templates/BUSINESS_FLOW_template.html`) | `.claude/skills/o4-business-flow/` | V-O4-BF (self-check JS) |
+| **O4 DF** | `04_Flow/DETAIL_FLOW.html` — luồng chi tiết từng function, swimlane + condition + error path (template cố định `templates/DETAIL_FLOW_template.html`) | `.claude/skills/o4-detail-flow/` | V-O4-DF (self-check JS) |
 
-**Output Luồng 2** → `outputs/CR-<id>_<DDMMYY>_<slug>/` (trỏ baseline gốc, khoá baseline đó): `CR-<id>_Impact.xlsx` (7 sheet: `Summary` · `Estimation` (nội bộ, dùng `md-unit-rates.json`) · `Screen` · `API` · `Database` · `Figma` · `Q&A`) · Figma view CR (CR-1 Flow · CR-2 Screen Flow · CR Change Table · CR-3 màn đề xuất — CR-3 BẮT BUỘC clone designer frame) · **(opt-in CR-5)** `CR-<id>_screens.html` viewer offline (`build-cr-prototype.py`, gate V-CR-HTML + detect-pii.js). Gate: V-CR · V-CR-FIGMA · V-CR-HTML. **Feedback 25/11/2026: BỎ `CR-<id>_見積書.xlsx`** — không còn deliverable tiếng Nhật ra khách; script `build-estimate.py` + `verify-estimate.py` + `template_mitsumori.xlsx` giữ deprecated trong kit để rollback nếu cần. Không còn gate V-EST, không hỏi CR-4.
+**BỎ** khỏi Luồng 1 (feedback 27/11/2026):
+- ❌ O5 Basic Design → chuyển sang command riêng `/basic-design` (opt-in sau Luồng 1 nếu user muốn)
+- ❌ O6 Design System — không cần cho baseline (Luồng 2 CR-3 lấy color từ FE code qua REA)
+- ❌ O7 Bug list — không thuộc scope AS-IS baseline
+- ❌ O8 DevSetup — không thuộc scope AS-IS baseline
+- ❌ AI Playwright — không mở website trong Luồng 1
+- ❌ Figma — O4 chuyển sang 2 file HTML template cố định
 
-`_internal/inventory.xlsx` trong mỗi version = bộ nhớ máy đọc của agent (schema: [`inventory-spec.md`](.claude/sys-agent/inventory-spec.md)). Không phải deliverable, không nhắc trong tài liệu cho user.
+**Output opt-in `/basic-design`** → vào folder Luồng 1 gốc: `05_Basic_Design/BasicDesign_<WEB-xx>_ver<N>.xlsx` (xem `.claude/agents/basic-design.md`).
+
+**Output Luồng 2** → `outputs/CR-<id>_<DDMMYY>_<slug>/`:
+- `CR-<id>_Impact.xlsx` (7 sheet: `Summary` · `Estimation` · `Screen` · `API` · `Database` · `Figma` · `Q&A`)
+- **CR-3 màn đề xuất** — **BẮT BUỘC** (feedback 27/11/2026):
+  1. Hỏi user URL website hiện tại
+  2. REA MCP (`mcp__rea__inspect_web_page`) đọc UI thật của màn liên quan
+  3. Đọc FE code (tailwind/theme config) extract màu chính đang dùng
+  4. Chỉ vẽ CR-3 sau khi đã có 2 nguồn trên — không tự đặt màu/style
+- (opt-in CR-5) `CR-<id>_screens.html` viewer offline
+
+Gate: V-CR · V-CR-FIGMA · V-CR-HTML.
+
+`_internal/inventory.md` — **feedback 27/11/2026: đổi từ `.xlsx` → `.md`** (dễ git-diff, agent đọc nhanh). Thêm section `05_UI_Structure` (Colors/Typography/Layout từ FE code qua REA). Schema: `.claude/skills/inventory/SKILL.md §3`. Không phải deliverable.
 
 ---
 

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luồng chi tiết từng chức năng</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;font-size:13px}
+#header{background:#1e293b;border-bottom:1px solid #334155;padding:14px 20px}
+#header h1{font-size:16px;font-weight:700;color:#f1f5f9}
+#header p{font-size:11px;color:#94a3b8;margin-top:3px}
+#lang-btn{position:fixed;top:14px;right:20px;background:#3b82f6;color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:11px}
+
+/* Top function tabs (A/B/C...) */
+#fn-tabs{background:#1e293b;border-bottom:1px solid #334155;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+.fn-tab{padding:8px 12px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-size:12px;color:#94a3b8}
+.fn-tab:hover{color:#60a5fa}
+.fn-tab.active{color:#60a5fa;border-bottom-color:#60a5fa;font-weight:600}
+.fn-tab .count{color:#f59e0b;font-size:10px;margin-left:3px}
+
+/* Sub scenario tabs */
+#sub-tabs{background:#0f172a;border-bottom:1px solid #1e293b;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+.sub-tab{padding:6px 10px;cursor:pointer;border-radius:4px;white-space:nowrap;font-size:11px;color:#94a3b8;margin:4px 0}
+.sub-tab:hover{background:#1e293b;color:#60a5fa}
+.sub-tab.active{background:#2563eb;color:#fff;font-weight:600}
+.sub-tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;background:#22c55e}
+.sub-tab .dot.err{background:#ef4444}
+
+/* Flow modes */
+#flow-mode{padding:0 20px;background:#1e293b;border-bottom:1px solid #334155;display:flex;gap:4px}
+.mode-btn{padding:6px 12px;cursor:pointer;color:#94a3b8;font-size:11px;border-bottom:2px solid transparent}
+.mode-btn.active{color:#60a5fa;border-bottom-color:#60a5fa;font-weight:600}
+.mode-btn .badge{background:#ef4444;color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;margin-left:4px}
+
+#legend{background:#1e293b;border-top:1px solid #334155;padding:6px 20px;display:flex;gap:16px;font-size:10px;color:#94a3b8;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px}
+.leg-box{width:12px;height:12px;border-radius:3px}
+
+/* Main flow area */
+#flow-area{padding:16px 20px;overflow-x:auto;min-height:60vh}
+#flow-info{margin-bottom:14px}
+#flow-info h2{font-size:14px;color:#f1f5f9;margin-bottom:4px}
+#flow-info p{font-size:11px;color:#94a3b8;line-height:1.5}
+
+/* Swimlane */
+.swimlane{display:flex;min-width:max-content;border:1px solid #334155;border-radius:6px;overflow:hidden}
+.lane-labels{display:flex;flex-direction:column;background:#1e293b;border-right:1px solid #334155;min-width:130px}
+.lane-label{padding:16px 10px;border-bottom:1px solid #334155;font-size:11px;font-weight:600;color:#cbd5e1;min-height:110px;display:flex;align-items:center}
+.lane-label:last-child{border-bottom:none}
+.lane-content{display:flex;flex-direction:column;flex:1;min-width:max-content}
+.lane-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #334155;min-height:110px;position:relative}
+.lane-row:last-child{border-bottom:none}
+
+/* Flow nodes */
+.node{background:#1e40af;border:1px solid #3b82f6;border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.4;color:#dbeafe;min-width:130px;max-width:180px;position:relative;cursor:pointer}
+.node:hover{filter:brightness(1.15)}
+.node .num{position:absolute;top:-8px;left:-8px;background:#60a5fa;color:#0f172a;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.node .errs{position:absolute;top:-10px;right:-6px;background:#dc2626;color:#fff;border-radius:10px;padding:1px 6px;font-size:9px;font-weight:700;cursor:pointer}
+.node.decision{background:#7c2d12;border-color:#ea580c;color:#fed7aa}
+.node.system{background:#4c1d95;border-color:#a855f7;color:#e9d5ff}
+.node.error{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+.node.terminal{background:#064e3b;border-color:#10b981;color:#a7f3d0;border-radius:20px}
+.node .caption{font-size:9px;color:#94a3b8;margin-top:2px}
+
+/* Arrow */
+.arrow{color:#64748b;font-size:14px;font-weight:700}
+.arrow-label{font-size:9px;color:#94a3b8;background:#1e293b;padding:1px 4px;border-radius:3px;border:1px solid #334155}
+
+/* Error panel */
+#err-panel{margin-top:16px;background:#1e293b;border:1px solid #7f1d1d;border-radius:6px;padding:12px;display:none}
+#err-panel h3{color:#fecaca;font-size:12px;margin-bottom:8px}
+.err-item{padding:8px;border-left:3px solid #ef4444;margin-bottom:6px;font-size:11px;color:#e2e8f0;background:#0f172a;border-radius:0 4px 4px 0}
+.err-item .err-id{color:#fbbf24;font-weight:700;margin-right:6px}
+.err-item .err-action{color:#86efac;font-size:10px;margin-top:3px}
+
+#source-bar{background:#1e293b;color:#64748b;padding:6px 20px;font-size:10px;border-top:1px solid #334155}
+</style>
+</head>
+<body>
+
+<script>
+/* ══════════════════════════════════════════
+   DATA — Agent điền vào đây
+══════════════════════════════════════════ */
+const DATA = {
+  project: "{{PROJECT_NAME}}",
+  subtitle: "Luồng chi tiết từng chức năng · click ⚠ để xem lỗi",
+  source: "{{SOURCE_REFS}}",
+
+  /* Danh sách function, map 1-1 với groups trong BUSINESS_FLOW */
+  functions: [
+    {
+      id: "A",
+      name: "{{FUNCTION_A_NAME}}",   /* VD: "Đăng ký · hợp đồng" */
+      scenarios: [
+        {
+          id: "A.1",
+          name: "{{SCENARIO_A1_NAME}}",   /* VD: "HĐ mới" */
+          desc: "{{SCENARIO_A1_DESC}}",
+          lanes: [
+            /* Mỗi lane = 1 actor */
+            {"id":"client","name":"{{ACTOR_CLIENT}}"},
+            {"id":"ops","name":"{{ACTOR_OPS}}"},
+            {"id":"system","name":"{{ACTOR_SYSTEM}}"}
+          ],
+          /* Nodes = bước; sắp xếp từ trái sang phải */
+          nodes: [
+            {
+              "id":"n1","lane":"client","type":"normal","num":1,
+              "text":"{{STEP_1_TEXT}}",
+              "caption":"{{STEP_1_CAPTION}}",
+              "to":["n2"], "label":""
+            },
+            {
+              "id":"n2","lane":"ops","type":"normal","num":2,
+              "text":"{{STEP_2_TEXT}}",
+              "caption":"","to":["n3"],"label":""
+            },
+            {
+              "id":"n3","lane":"system","type":"system","num":3,
+              "text":"{{STEP_3_TEXT}}",
+              "caption":"","to":["n4"],"label":"",
+              "errors":[
+                /* Lỗi gắn tại node này — click badge để xem */
+                {"id":"e1","text":"{{ERROR_1_TEXT}}","handle":"{{ERROR_1_HANDLE}}"}
+              ]
+            },
+            {
+              "id":"n4","lane":"ops","type":"decision","num":4,
+              "text":"{{DECISION_TEXT}}?",
+              "to":["n5","n6"],"label":"YES/NO"
+            },
+            {
+              "id":"n5","lane":"ops","type":"terminal","num":5,
+              "text":"{{END_SUCCESS}}",
+              "to":[],"label":""
+            },
+            {
+              "id":"n6","lane":"ops","type":"error","num":6,
+              "text":"{{END_FAIL}}",
+              "to":[],"label":""
+            }
+          ]
+        },
+        {
+          id: "A.2",
+          name: "{{SCENARIO_A2_NAME}}",
+          desc: "{{SCENARIO_A2_DESC}}",
+          lanes: [],
+          nodes: []
+        }
+        /* Thêm scenarios tương tự */
+      ]
+    }
+    /* Thêm functions B, C, D... */
+  ]
+};
+
+const LEGEND = [
+  {color:"#1e40af",label:"Bước bình thường"},
+  {color:"#4c1d95",label:"Hệ thống tự động"},
+  {color:"#7c2d12",label:"Điểm quyết định (YES/NO)"},
+  {color:"#7f1d1d",label:"Nhánh lỗi"},
+  {color:"#064e3b",label:"Kết thúc (success)"}
+];
+</script>
+
+<button id="lang-btn" onclick="toggleLang()">日本語</button>
+<div id="header">
+  <h1 id="title-el"></h1>
+  <p id="sub-el"></p>
+</div>
+<div id="fn-tabs"></div>
+<div id="sub-tabs"></div>
+<div id="flow-mode">
+  <div class="mode-btn active" data-mode="normal">Luồng bình thường</div>
+  <div class="mode-btn" data-mode="error">Luồng lỗi <span class="badge" id="err-count">0</span></div>
+</div>
+<div id="legend"></div>
+<div id="flow-area">
+  <div id="flow-info"></div>
+  <div id="flow-swim"></div>
+  <div id="err-panel"></div>
+</div>
+<div id="source-bar">Nguồn: <span id="src-el"></span></div>
+
+<script>
+let currentFn = DATA.functions[0]?.id;
+let currentSc = DATA.functions[0]?.scenarios[0]?.id;
+let currentMode = 'normal';
+
+function init() {
+  document.getElementById('title-el').textContent = `Luồng chi tiết — ${DATA.project}`;
+  document.getElementById('sub-el').textContent = DATA.subtitle;
+  document.getElementById('src-el').textContent = DATA.source;
+  renderLegend();
+  renderFnTabs();
+  renderSubTabs();
+  renderFlow();
+  document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
+    currentMode=b.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    renderFlow();
+  });
+}
+
+function renderLegend(){
+  document.getElementById('legend').innerHTML = LEGEND.map(l=>
+    `<div class="leg"><div class="leg-box" style="background:${l.color}"></div>${l.label}</div>`
+  ).join('');
+}
+
+function renderFnTabs(){
+  const el = document.getElementById('fn-tabs');
+  el.innerHTML = DATA.functions.map(f=>{
+    const errCount = f.scenarios.reduce((n,s)=>n+s.nodes.reduce((m,x)=>m+(x.errors?.length||0),0),0);
+    return `<div class="fn-tab${f.id===currentFn?' active':''}" onclick="selFn('${f.id}')">${f.id} ${f.name}${errCount>0?`<span class="count">⚠${errCount}</span>`:''}</div>`;
+  }).join('');
+}
+
+function selFn(id){
+  currentFn = id;
+  const fn = DATA.functions.find(f=>f.id===id);
+  currentSc = fn.scenarios[0]?.id;
+  renderFnTabs(); renderSubTabs(); renderFlow();
+}
+
+function renderSubTabs(){
+  const fn = DATA.functions.find(f=>f.id===currentFn);
+  const el = document.getElementById('sub-tabs');
+  el.innerHTML = fn.scenarios.map(s=>{
+    const errs = s.nodes.reduce((n,x)=>n+(x.errors?.length||0),0);
+    return `<div class="sub-tab${s.id===currentSc?' active':''}" onclick="selSc('${s.id}')"><span class="dot${errs>0?' err':''}"></span>${s.id} ${s.name}</div>`;
+  }).join('');
+}
+
+function selSc(id){ currentSc=id; renderSubTabs(); renderFlow(); }
+
+function renderFlow(){
+  const fn = DATA.functions.find(f=>f.id===currentFn);
+  const sc = fn.scenarios.find(s=>s.id===currentSc);
+  if(!sc){ document.getElementById('flow-swim').innerHTML='<p style="color:#64748b;padding:40px;text-align:center">(Chưa có dữ liệu scenario)</p>'; return; }
+
+  document.getElementById('flow-info').innerHTML = `<h2>${sc.id} ${sc.name}</h2><p>${sc.desc}</p>`;
+
+  /* Count errors */
+  const totalErr = sc.nodes.reduce((n,x)=>n+(x.errors?.length||0),0);
+  document.getElementById('err-count').textContent = totalErr;
+
+  /* Filter nodes by mode */
+  const showNodes = currentMode==='error'
+    ? sc.nodes.filter(n=>n.type==='error' || n.errors?.length>0 || n.type==='decision')
+    : sc.nodes;
+
+  /* Render swimlane */
+  const lanes = sc.lanes.map(l=>{
+    const nodesInLane = showNodes.filter(n=>n.lane===l.id);
+    const nodesHtml = nodesInLane.map((n,i)=>{
+      const nextLabel = n.label ? `<span class="arrow-label">${n.label}</span>` : '';
+      const errBadge = n.errors?.length ? `<span class="errs" onclick="showErrs('${n.id}')">⚠${n.errors.length}</span>` : '';
+      const arrow = i<nodesInLane.length-1 ? `<span class="arrow">→</span>${nextLabel}` : '';
+      return `<div class="node ${n.type}" title="${n.caption||''}">
+        <div class="num">${n.num}</div>${errBadge}
+        ${n.text}
+        ${n.caption?`<div class="caption">${n.caption}</div>`:''}
+      </div>${arrow}`;
+    }).join('');
+    return `<div class="lane-row">${nodesHtml || '<span style="color:#475569;font-size:11px">(không có bước ở lane này)</span>'}</div>`;
+  }).join('');
+
+  const laneLabels = sc.lanes.map(l=>`<div class="lane-label">${l.name}</div>`).join('');
+
+  document.getElementById('flow-swim').innerHTML = `<div class="swimlane">
+    <div class="lane-labels">${laneLabels}</div>
+    <div class="lane-content">${lanes}</div>
+  </div>`;
+
+  /* Collect all errors for panel */
+  const allErrs = sc.nodes.flatMap(n=>(n.errors||[]).map(e=>({...e,node:n.text,nodeNum:n.num})));
+  if(allErrs.length>0 && currentMode==='error'){
+    document.getElementById('err-panel').style.display='block';
+    document.getElementById('err-panel').innerHTML = `<h3>⚠ Danh sách lỗi của scenario này (${allErrs.length})</h3>` +
+      allErrs.map(e=>`<div class="err-item">
+        <span class="err-id">${e.id}</span>@ bước ${e.nodeNum} (${e.node}): ${e.text}
+        <div class="err-action">↳ Xử lý: ${e.handle}</div>
+      </div>`).join('');
+  } else {
+    document.getElementById('err-panel').style.display='none';
+  }
+}
+
+function showErrs(nodeId){
+  const fn = DATA.functions.find(f=>f.id===currentFn);
+  const sc = fn.scenarios.find(s=>s.id===currentSc);
+  const node = sc.nodes.find(n=>n.id===nodeId);
+  const list = node.errors.map(e=>`• [${e.id}] ${e.text}\n  Xử lý: ${e.handle}`).join('\n\n');
+  alert(`Lỗi tại bước ${node.num} "${node.text}":\n\n${list}`);
+}
+
+function toggleLang(){ alert('Bản tiếng Nhật: điền DATA_JP tương tự DATA và swap tại đây'); }
+
+init();
+</script>
+</body>
+</html>

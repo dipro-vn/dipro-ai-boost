@@ -83,40 +83,41 @@ Output nào không đủ điều kiện (thiếu input) → **không làm DoD fa
 
 ---
 
-## 3. Luồng 1 — 2 giai đoạn
+## 3. Luồng 1 — 1 lệnh xuyên suốt (feedback 27/11/2026)
 
-**1 lệnh `/analyze-system`, 2 giai đoạn.** Mục tiêu: có output nhanh để người dùng xem trước.
-**Giai đoạn 1 — chỉ đọc source code** (BE · FE · Mobile), **không mở website, không gọi Figma MCP** (feedback 25/11/2026). Ra O1 · O2 · O3 · O5 · O8. (O4 Figma dời sang G2.)
-**Điểm dừng giữa 2 giai đoạn:** báo "Giai đoạn 1 đã chạy xong" + bảng output, rồi hỏi (`AskUserQuestion`) **chạy tiếp Giai đoạn 2 ngay** hay **dừng để review** (lần sau gọi `/analyze-system`, `version-tool.py context` trả `suggest.flow1_phase = 2` → hỏi chạy tiếp Giai đoạn 2 hay sửa Giai đoạn 1 theo góp ý). Không tự chạy Giai đoạn 2 khi chưa có câu trả lời.
-**Giai đoạn 2 — AI Playwright** mở website thật, đối chiếu toàn bộ output Giai đoạn 1, bổ sung ảnh màn hình, sinh thêm O6 · O7. Chạy lâu nhưng ít token (máy thao tác trên màn hình, người dùng xem được).
-**Phần mềm là app (mobile / desktop, không chạy được Playwright):** bỏ Giai đoạn 2 — README ghi `⬜ Không chạy — ứng dụng di động, không chạy được Playwright` cho O6 · O7, báo rõ ở kết quả cuối.
+**1 lệnh `/analyze-system`, chạy xuyên suốt — không 2 giai đoạn, không Playwright.** Ra 4 output: **O1 Overview · O2 API · O3 DB · O4 (BUSINESS_FLOW.html + DETAIL_FLOW.html)**.
 
-### Giai đoạn 1 — 8 bước
+> **Quyết định lớn 27/11/2026 — Luồng 1 gọn lại:**
+> - **Bỏ hoàn toàn Playwright** — chỉ đọc code, không mở website → Luồng 1 nhanh gấp 5-10 lần
+> - **Bỏ O5 Basic Design** khỏi Luồng 1 → chuyển sang command riêng `/basic-design` (opt-in, chạy sau Luồng 1 nếu user muốn — tốn time + token)
+> - **Bỏ O6 Design System, O7 Bug list, O8 DevSetup** — không cần thiết cho tài liệu baseline
+> - **O4 KHÔNG DÙNG FIGMA** — thay bằng 2 file HTML template cố định:
+>   - `BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh, Actor × Process Group (artifact ref: `PC94Tbdzxxd6uSkbdd6JW5`)
+>   - `DETAIL_FLOW.html` — luồng chi tiết từng chức năng, swimlane + condition + error (artifact ref: `X5YHK9R25MRkD3BiNDsbpm`)
+> - **Inventory chuyển từ `.xlsx` → `.md`** — dễ git-diff, dễ đọc, agent đọc nhanh hơn; thêm section `05_UI_Structure` (Colors/Typography/Layout từ FE code qua REA MCP)
+> - **Mỗi output là 1 skill** trong `.claude/skills/{inventory,o1-overview,o2-api-doc,o3-db-doc,o4-business-flow,o4-detail-flow}/`, có DOR / DOD / self-check
 
-| Bước | Việc | Gate |
-|---|---|---|
-| 0 | **Tự chuẩn bị môi trường** `ensure-env.py --flow 1` → **tự đọc version mới nhất**: `version-tool.py context --outputs outputs --flow 1` → Read mọi file trong `read` · có baseline → **G-R** (đề xuất `suggest.flow1_mode`) | 🟡 G-R |
-| 1 | **Preflight Giai đoạn 1** (`preflight-questions.md` §0 · §0b): chỉ hỏi câu của Giai đoạn 1 — tên / phạm vi, source code (repo · FE/BE/Mobile · FE ↔ site), DB, ngôn ngữ / người đọc, loại phần mềm (web / app). **KHÔNG hỏi Figma, không hỏi tài khoản website, không hỏi 4 câu an toàn** (đều thuộc Giai đoạn 2 — feedback 25/11/2026). `preflight-memory.py missing` → 1 bảng xác nhận + câu còn thiếu | 🟡 P0 · P5 · P10 |
-| 2 | **S1** (`scan-sensitive.py` trên repo / dump, exit 3 → DỪNG; thêm `--high-list $I/gates/high-files.txt --sensitive-memory …` cho bộ trích AST) → **đọc code** (Bước 4 Pha A) + `extract-design-tokens.py --code-only` → **Discovery Brief** có *Quyết định lớn* (1 hay nhiều Design System · làm O4 / O6 / O7 / O8 không · repo legacy · phạm vi · đưa sơ đồ DB lên Figma) → `preflight-memory.py set --code B1…B5` → 1 confirm → `version-tool.py next --outputs outputs --slug <slug> --create` (xử lý kết quả: xem dưới bảng) | 🔴 S1 · 🟡 Brief |
-| 3 | Dựng **inventory** từ code (Evidence Ledger + 11 sheet), reconcile Code × DB | 🔴 V1 · V2 |
-| 4 | **Multi-output parallel** (feedback 26/11/2026) — chạy **O2 · O3** cùng lượt (concurrent, 2 output không phụ thuộc nhau sau Pha A). **KHÔNG sinh O5/O8 ở G1** (dời xuống G2). **KHÔNG sinh O4 Figma ở G1** (dời xuống G2 vì cần Figma MCP). | 🔴 V-API · V-DB (+ gate schema) |
-| 5 | **O1** — viết `_internal/business.json` (tổng hợp từ O2/O3 + inventory) → vẽ **luồng nghiệp vụ bằng Archify** (skill `archify`, kiểu `workflow`, theo vai: khách · hệ thống · dịch vụ ngoài · nhân viên) → `finalize` PASS → xuất PNG → `render-overview-docx.py --flow-image <png>` (hình nằm ngay ở chương 1 "Tổng quan hệ thống") | 🔴 V3 |
-| 6 | Self-test · `detect-pii.js --scan` · `build-version-index.py --skip "O4=chờ Giai đoạn 2" --skip "O5=chờ Giai đoạn 2" --skip "O6=chờ Giai đoạn 2" --skip "O7=chờ Giai đoạn 2" --skip "O8=chờ Giai đoạn 2"` · run-log | 🔴 V9 · H06 scan |
-| 7 | **Điểm dừng:** báo cáo G1 (§8) → `AskUserQuestion` với **3 phần bắt buộc**: (a) danh sách output G1 có thể xem ngay (O1 · O2 · O3) · (b) **highlight cam ⚠️** báo G2 touch Figma + website nên chạy **lâu hơn rất nhiều** · (c) nhấn mục đích G2 — **O5 Basic Design** (tạo file + chụp ảnh Playwright + đánh số + chèn vào file) · **O6 Design System** (CR-3 phụ thuộc O6) · O4 Figma flow · O7 Bug list. Options: `[A] Chạy tiếp G2 ngay` · `[B] Dừng review` · `[C] Không chạy G2`. App → không hỏi, đóng | 🟡 Điểm dừng |
+**Phần mềm là app (mobile / desktop):** vẫn chạy được Luồng 1 mới — tất cả đọc từ code, không phụ thuộc web runtime.
 
-### Giai đoạn 2 — 6 bước (cùng lệnh, sau điểm dừng)
+**Sau khi Luồng 1 xong:** agent **highlight cho user** command `/basic-design` nếu muốn có tài liệu màn hình chi tiết (ảnh thật + đánh số badge + P/Q từng item) — nhưng cảnh báo rõ tốn thời gian + token.
+
+### Luồng 1 — 8 bước xuyên suốt (không điểm dừng)
 
 | Bước | Việc | Gate |
 |---|---|---|
-| 0 | Vào từ điểm dừng `[A]`, hoặc lần gọi sau có `suggest.flow1_phase = 2` (Giai đoạn 1 đã xong) → G-R: chạy tiếp Giai đoạn 2 / sửa Giai đoạn 1 theo góp ý trước · baseline phải chưa khoá · phần mềm là app → báo "không chạy được Playwright", ghi README / run-log, **dừng** | 🟡 G-R |
-| 1 | **Preflight Giai đoạn 2**: website (URL · môi trường) · tài khoản + quyền (P3) · vùng cấm · dữ liệu thật (P11) · **Lượt 4 Figma** (P7 · P7b · P8 — dời từ G1 xuống đây, feedback 25/11/2026) · Bug list (P9) — **4 câu an toàn luôn hỏi lại** → `ensure-env.py --flow 1 --browser` + `ensure-env.py --flow 1 --figma` (khi Lượt 4 có link) | 🟡 P1–P4 · P7–P8 · P9 · P11 |
-| 2 | `version-tool.py snapshot --ver <ver>` → **AI Playwright**: `login-site.js` / `crawl-site.js` (Bước 4 Pha B, seed từ route FE của Giai đoạn 1) | 🟡 G9 · G10 khi phát sinh |
-| 3 | **Đối chiếu** inventory với màn hình thật: màn sống / chết, item thật, lỗi khi thao tác — chỉ bổ sung phần code không cho biết; khác với code → Open Question `CONFLICT` | 🔴 V1 · V2 (`--crawled`) |
-| 4 | **Multi-output parallel sau crawl** (feedback 26/11/2026) — chạy **O5 · O6 · O7** cùng lượt (concurrent; O7 chỉ chạy khi P9 = có). **O5 · O6 · O7 · O8 chạy song song** (concurrent). **O5 Basic Design — tạo hoàn chỉnh từ đầu**: **[BẮT BUỘC]** Read `skills/basic-design/SKILL.md` trước. Thông báo rõ: *"Bắt đầu tạo O5 Basic Design — gồm 4 việc: (1) trích AST từ code FE, (2) build file xlsx với tên màn đọc được + P/Q đầy đủ theo type, (3) chụp ảnh Playwright từng màn, (4) đánh số item trên ảnh (badge đỏ, không che nội dung) + chèn vào file"*. Quy trình: `ast/extract-screen.mjs` → `build-bd-skeleton.py` → LLM viết spec (title màn KHÔNG dùng SC-xxx · P/Q theo type từ `workbook-structure.md §2.8b` · 6 dòng Step 1 · errors) → `build-basic-design.py --skeleton … --spec …` → crawl screenshots từ Playwright bước 2 → `annotate-ui-image.py` đánh số badge đỏ góc trên-phải (không che text/icon chính của item) → `build-basic-design.py --crawl` chèn ảnh đã đánh số → **SELF-CHECK** (`skills/basic-design/SKILL.md §7` — FAIL → sửa spec JSON + rebuild → PASS) → gate **V-BD** (31 check) → ◇ sub-agent **basic-design-reviewer** (round=1; FIX → sửa + rebuild → round=2; vẫn FIX → `manual-review-needed`). **O8 DevSetup** — `build-devsetup.py` → gate V-DEV (chạy song song O5). O6 · O7 chạy song song. O7 chỉ khi P9 = có. Cập nhật O2/O3 nếu reconcile CONFLICT. | 🔴 V-BD · V-DS · V8 · V-DEV |
-| 4b | **O4 Figma view sequential** (SAU bước 4 vì cần O5 đã có ảnh + O2/O3 đã reconcile) — chọn vẽ (Lượt 4 câu 3 = [A]) → đọc O6 Design System vừa sinh → **[PRE-DRAW — BẮT BUỘC, KHÔNG SKIP]**: (1) Read `.claude/skills/ba-flow-journey/SKILL.md` · (2) Read `.claude/skills/ba-figma-output/SKILL.md §1–§5` · (3) Read `examples/final_output_1.png` + `examples/final_output_2.png` · (4) Read `sys-agent/figma/output-1-flow.md` + `sys-agent/figma/output-2-screen-flow.md` · (5) in **NODE PLAN** liệt kê node types sẽ tạo — phải có: ELLIPSE (Start ▶) · RECTANGLE stroke `#0969DA` (Screen) · LINE/CONNECTOR (arrow) · RECTANGLE stroke `#F4860C` (Decision ◇) · RECTANGLE dashed stroke `#CF222E` (NG) · RECTANGLE stroke `#D0D7DE` (Terminal) ⛔ KHÔNG dùng text frame thuần — tất cả node phải có shape + connector ⛔ **Output 2 ≠ Sitemap**: Sitemap (Site → Actor → Nhóm → Màn) thuộc Phần C của Output 1 frame — Output 2 = **Screen Flow Merged Branch**: N Groups (▶ Start → Screen/Decision/NG inline → merge → Terminal fan-out) + 4 bảng bên phải (④ Screen Index · ⑦ Error Index · ⑥ Terminal Nodes · ⑤ Exception Matrix) → vẽ Output 1 (FF frame gồm Phần A+B+C) + BF frame cạnh nhau + Output 2 qua `use_figma` → readback → gate V-O4 (Tiêu chí 7/9/10/11/12 trong `recheck.md`) → ◇ **sub-agent `o4-figma-reviewer` vòng 1** (13 check; overall=FIX → parent sửa `use_figma` cho node FAIL → vòng 2; vòng 2 vẫn FIX → gắn cờ `manual-review-needed` trong run-log, không loop vòng 3) | 🔴 V-O4 · sub-agent |
-| 5 | Render lại **O1** (số liệu mới) → self-test · quét PII · README (bỏ `--skip` O4 / O6 / O7) · run-log → báo cáo cuối "Giai đoạn 2 đã chạy xong" | 🔴 V3 · V9 |
+| 0 | **Tự chuẩn bị môi trường** `ensure-env.py --flow 1` → `version-tool.py context --outputs outputs --flow 1` → Read mọi file trong `read` · có baseline → **G-R** | 🟡 G-R |
+| 1 | **Preflight Luồng 1** — hỏi: tên / phạm vi, source code (repo · FE/BE/Mobile), DB, ngôn ngữ / người đọc, loại phần mềm (web / app). **KHÔNG hỏi website URL, KHÔNG hỏi Figma, KHÔNG hỏi 4 câu an toàn** (bỏ Playwright → không cần) | 🟡 P0 · P5 · P10 |
+| 2 | **S1** `scan-sensitive.py` (exit 3 → DỪNG) → đọc code → `extract-design-tokens.py --code-only` → Discovery Brief + Quyết định lớn → `version-tool.py next --create` | 🔴 S1 · 🟡 Brief |
+| 3 | **Skill `inventory`** — sinh `_internal/inventory.md` (7 section) bằng script + REA MCP (nếu có) cho section `05_UI_Structure`. Thay thế `inventory.xlsx` cũ (feedback 27/11/2026). DOR / DOD / self-check xem `.claude/skills/inventory/SKILL.md` | 🔴 V-inv (self-check) |
+| 4 | **Multi-output parallel — 4 skill chạy đồng thời (concurrent tool calls):** `skills/o2-api-doc` · `skills/o3-db-doc` · `skills/o4-business-flow` · `skills/o4-detail-flow`. Mỗi skill tự load template cố định, tự chạy self-check, tự PASS gate. Không chờ nhau. | 🔴 V-API · V-DB · V-O4-BF · V-O4-DF |
+| 5 | **Skill `o1-overview` (chạy cuối cùng)** — load tất cả output O2/O3/O4 → viết `_internal/business.json` → gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview.docx` có **link tương đối** tới O2 xlsx + O3 ERD + O4 BUSINESS_FLOW.html + O4 DETAIL_FLOW.html. BẮT BUỘC Archify PASS trước khi render docx | 🔴 V3 |
+| 6 | Self-test · `detect-pii.js --scan` · `build-version-index.py` (không còn `--skip` vì tất cả output đã sinh) · run-log | 🔴 V9 · H06 scan |
+| 7 | **Báo cáo cuối Luồng 1** + **highlight command tùy chọn:** *"Luồng 1 xong. Nếu bạn muốn có tài liệu màn hình chi tiết (ảnh thật từ website + đánh số badge + P/Q từng item), gọi `/basic-design` sau đây. Lưu ý: tốn thời gian (~30-60 phút/site) + token đáng kể vì phải chạy Playwright."* | 🟡 Báo cáo |
 
-🟡 = hỏi người (`AskUserQuestion`) · 🔴 = script chấm.
+🟡 = hỏi người (`AskUserQuestion`) · 🔴 = script chấm. **Không còn Giai đoạn 2** — Playwright/Figma MCP bỏ hoàn toàn khỏi Luồng 1 (feedback 27/11/2026).
+
+**Sau Luồng 1 — tùy chọn:**
+- `/basic-design` — tạo tài liệu màn hình chi tiết với ảnh Playwright + badge số (xem `.claude/agents/basic-design.md`). **Opt-in, tốn time + token** — chỉ chạy khi user muốn có doc chi tiết cho dev/QC.
 
 **Kết quả `version-tool.py next` (Giai đoạn 1 Bước 2):**
 
