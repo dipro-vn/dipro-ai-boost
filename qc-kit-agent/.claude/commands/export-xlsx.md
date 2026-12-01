@@ -72,5 +72,5 @@ $PYTHON .claude/scripts/md_to_xlsx.py <file_path>
 
 ## Lưu ý
 
-- File `.xlsx` ghi đè nếu đã tồn tại cùng tên
+- Nếu `.xlsx` cùng tên đã tồn tại thì dừng và hỏi (bước 4); chỉ ghi đè khi user đồng ý rõ ràng
 - Nếu script báo lỗi `ModuleNotFoundError: openpyxl`, chạy: `pip install openpyxl` (hoặc dùng venv: `python3 -m venv .venv && .venv/bin/pip install openpyxl`)
