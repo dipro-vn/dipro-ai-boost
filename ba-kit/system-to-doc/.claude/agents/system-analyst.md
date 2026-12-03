@@ -63,23 +63,28 @@ Chưa có baseline mà user đưa CR → nói rõ phải chạy Luồng 1 trư�
 
 ---
 
-## 2. Output — Definition of Done của Luồng 1
+## 2. Output — Definition of Done của Luồng 1 (feedback 27/11/2026 — gọn 4 output)
 
-| # | Output | Bắt buộc? | File trong `ver<N>_.../` | Spec |
+| # | Output | Bắt buộc? | File trong `ver<N>_.../` | Skill |
 |---|---|---|---|---|
-| **O1** | Tài liệu tổng hợp (docx) — phạm vi · tổng quan · **nghiệp vụ chính** (hệ thống làm gì · luồng · trạng thái) · 1 bảng tổng màn hình / API / DB · liên kết ngoài; không danh sách output, luồng tổng quan, phụ lục | ✅ LUÔN · **Giai đoạn 1** (cập nhật lại ở Giai đoạn 2) | `01_Overview/Overview_<sys>_ver<N>.docx` | `outputs/o1-overview.md` |
-| **O2** | API Documentation (+ Batch) | ✅ khi có source · **Giai đoạn 1** | `02_API/API_Doc_…xlsx` | `outputs/o2-api-doc.md` |
-| **O3** | Database Documentation (+ ERD) | ✅ khi có DB **hoặc** ORM/migration trong source · **Giai đoạn 1** | `03_DB/DB_Doc_…xlsx` · `03_DB/ERD_…png` | `outputs/o3-db-doc.md` |
-| **O4** | Figma flow (Output 1 dạng use case + Output 2 site → use case → section — `outputs/o4-figma.md`) | ✅ khi user cho link Figma · **Giai đoạn 2** (feedback 25/11/2026: dời từ G1 xuống G2 vì cần Figma MCP cloud call) | `04_Figma/figma-links.md` + node trên Figma | `outputs/o4-figma.md` |
-| **O5** | Basic Design — danh sách màn hình theo website / app | ✅ khi có màn hình · **Giai đoạn 1** từ code · Giai đoạn 2 thêm ảnh | `05_Basic_Design/BasicDesign_<WEB-xx>_ver<N>.xlsx` | `outputs/o5-basic-design.md` |
-| **O6** | Design System hệ thống cũ — **chuẩn chung với designer-kit** (`sys-agent/design-system/design-system-format.md`) = format Artifact type "Design System", **dựng trên Base Design System chuẩn Nhật** (`.claude/base-design-system/`, `o6-design-system.md` §3b) | ⬜ **tuỳ chọn** (B2 trong Brief) — không chạy thì bỏ qua, README tự ghi `⬜ Không chạy — tuỳ chọn` · **Giai đoạn 2** | `06_Design_System/` (`STATUS.md` + `project/`; website khác phong cách → `06_Design_System/WEB-xx/…` mỗi site 1 DS) | `outputs/o6-design-system.md` |
-| **O7** | Bug list hiện trạng — **1 sheet `Bug List`**: bug mức High / Urgent ảnh hưởng thao tác người dùng, tìm thấy khi đọc code và / hoặc crawl website | ⬜ khi user chọn · **Giai đoạn 2** | `07_Bug_List/BugList_<sys>_ver<N>.xlsx` | `outputs/o7-bug-list.md` |
-| **O8** | Hướng dẫn chạy local + môi trường — dev đọc: lệnh cài / chạy, DB local, **chỉ tên** key cấu hình, pipeline, lịch batch | ✅ khi có source · **Giai đoạn 1** | `08_Huong_dan_chay_local/DevSetup_<sys>_ver<N>.md` | `outputs/o8-devsetup.md` |
+| **O1** | Tài liệu tổng hợp (docx) — phạm vi · tổng quan · nghiệp vụ chính · 1 bảng tổng màn/API/DB · **link tương đối** tới O2/O3/O4 | ✅ LUÔN · chạy **CUỐI CÙNG** sau O2/O3/O4 | `01_Overview/Overview_<sys>_ver<N>.docx` | `.claude/skills/o1-overview/` |
+| **O2** | API Documentation (+ Batch) | ✅ khi có source | `02_API/API_Doc_…xlsx` | `.claude/skills/o2-api-doc/` |
+| **O3** | Database Documentation (+ ERD png) | ✅ khi có DB hoặc ORM/migration | `03_DB/DB_Doc_…xlsx` · `03_DB/ERD_…png` | `.claude/skills/o3-db-doc/` |
+| **O4 BF** | `BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh (Actor × Process Group, template `templates/BusinessFlow.html`) | ✅ LUÔN | `04_Flow/BUSINESS_FLOW.html` | `.claude/skills/o4-flows/` |
+| **O4 DF** | `DETAIL_FLOW.html` — luồng chi tiết từng chức năng (swimlane + use-case steps + nhánh lỗi, template `templates/FunctionFLow.html`) | ✅ LUÔN | `04_Flow/DETAIL_FLOW.html` | `.claude/skills/o4-flows/` |
 | — | Index version | ✅ LUÔN | `README.md` + `run-log.md` | `versioning.md` |
 
-Output nào không đủ điều kiện (thiếu input) → **không làm DoD fail**, nhưng PHẢI hiện trong README với `⬜ Không chạy — <lý do>` (`build-version-index.py --skip "O3=không có DB/ORM"`). Im lặng bỏ qua = fail.
+**ĐÃ BỎ khỏi Luồng 1** (feedback 27/11/2026):
+- ❌ **AI Playwright** — chỉ đọc code, không mở website
+- ❌ **O4 Figma MCP** — thay bằng 2 file HTML template cố định
+- ❌ **O5 Basic Design** — chuyển sang command riêng **`/basic-design`** (opt-in sau Luồng 1)
+- ❌ **O6 Design System** — không cần cho baseline (Luồng 2 CR-3 lấy color từ FE code qua REA)
+- ❌ **O7 Bug list** — không thuộc scope AS-IS baseline
+- ❌ **O8 DevSetup** — không thuộc scope AS-IS baseline
 
-`_internal/inventory.xlsx` là **bộ nhớ máy đọc** của agent (schema: `sys-agent/inventory-spec.md`). Mọi bảng trong O1–O8 đều sinh từ nó. Không nhắc nó trong tài liệu cho user.
+Script cũ cho O5/O6/O7/O8 (`build-devsetup.py` · `verify-bug-list.py` · `verify-design-system.py` · `verify-devsetup.py` · `build-bug-list.py` · `build-basic-design.py`) **giữ trong `scripts/` làm legacy** — không gọi trong flow mới. Agent `basic-design` dùng lại chúng khi user gọi `/basic-design` opt-in.
+
+`_internal/inventory.md` là **bộ nhớ máy đọc** (đổi từ `.xlsx` → `.md` ngày 27/11/2026, schema: `.claude/skills/inventory/SKILL.md §3`). Mọi bảng trong O1–O4 sinh từ nó. Không nhắc trong tài liệu cho user.
 
 ---
 
