@@ -118,6 +118,10 @@ Bước 4: Build JSON + render 2 HTML
 **Quy tắc viết step:**
 - Mỗi step 1 câu, bắt đầu bằng **chủ ngữ** (Khách / Nhân viên / Hệ thống / Dịch vụ ngoài)
 - **KHÔNG viết endpoint, tên hàm, tên bảng** trong step
+- **KHÔNG viết route path** (`/signup`, `/tenant-list`, `/admin/*`) — khách không biết URL. Viết hành động khách THẤY / LÀM:
+  - ❌ `Khách vào /signup · nhập email + mật khẩu` → ✅ `Khách nhập email + mật khẩu. Xác thực bằng token`
+  - ❌ `Gọi GET /api/tenant-list` → ✅ `Khách xem danh sách tenant`
+  - ❌ `Redirect /admin/dashboard` → ✅ `Chuyển sang 「Bảng điều khiển」`
 - Tên màn trong 「 」 đúng như trên UI
 - Nhánh lỗi: mỗi lỗi có `E<n>` + mô tả lỗi khách thấy + cách xử lý tiếp
 
@@ -127,7 +131,9 @@ Bước 4: Build JSON + render 2 HTML
 
 ## §4 Bước 3 — Self-check văn phong (BẮT BUỘC)
 
-Chạy sau khi viết xong 2 file `.md`, **trước khi render HTML**.
+Chạy sau khi viết xong 2 file `.md`, **trước khi render HTML**. Gồm 2 lớp:
+1. **Script regex** (bên dưới) — chặn 12 nhóm thuật ngữ technical + 3 nhóm route path
+2. **Skill `humanizer`** — gọi `/humanizer` trên cả 2 file `.md` để loại 26 pattern AI-sound (xem `.claude/skills/humanizer/SKILL.md`). Agent phải apply suggestion của humanizer vào file trước khi sang Bước 4.
 
 ```python
 python3 - <<'PYEOF'
@@ -147,6 +153,9 @@ TECHNICAL_WORDS = [
     r'\bEV-\d+\b', r'\bGET \b', r'\bPOST \b', r'\bPUT \b', r'\bDELETE \b',
     r'\bonClick\b', r'\bonSubmit\b', r'\bfetchData\b', r'\bsetState\b',
     r'\bforeign key\b', r'\bprimary key\b', r'\bmigration\b',
+    # Route path — khách không biết URL, chỉ biết tên màn
+    r'(?<!\.)(?<![\w/])/(?:admin|signup|signin|signout|login|logout|tenant-list|tenant/|user/|booking/|reset-password|forgot-password|price-list|home|dashboard|api)[/\w-]*',
+    r'\bredirect\s+/\S+',
 ]
 for path in [BA, FA]:
     if not path.exists():
@@ -254,5 +263,7 @@ Script tự assert cấu trúc + sinh HTML với dark/light theme + VI/JP toggle
 | Vẽ flow dựa trên route code (`/admin/facilities`) | Vẽ flow dựa trên use-case khách làm ("Đăng ký hợp đồng") |
 | Step: `GET /api/facilities → table.map()` | Step: "Khách bấm 「Xem danh sách cơ sở」 → hệ thống hiện bảng" |
 | Actor: `Super Admin (ROLE-01)` | Actor: `Quản trị trung tâm` |
+| `Khách vào /signup nhập email + mật khẩu` | `Khách nhập email + mật khẩu. Xác thực bằng token` |
+| `Gọi GET /api/tenant-list` | `Khách xem danh sách tenant` |
 | Nhánh lỗi: `catch (err) { setErrorMsg }` | Nhánh lỗi: "Sai mật khẩu → hiện 'Thông tin đăng nhập không đúng'" |
 | Render thẳng → khách không hiểu | Phân tích deep 2 lớp + self-check văn phong → render |

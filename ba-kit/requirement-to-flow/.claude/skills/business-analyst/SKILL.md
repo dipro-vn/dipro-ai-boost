@@ -38,6 +38,7 @@ allowed-tools: Read, Write, Edit, Bash, Glob, Grep, TodoWrite
 
 1. **Hỏi trước, đoán không** — thiếu thông tin → hỏi user hoặc ghi `UNKNOWN`/`OQ`, không điền cho đủ
 2. **Trace về nguồn** — mọi statement thuộc 1 trong `FACT` · `PROPOSAL` · `INFERENCE` · `UNKNOWN` · `CONFLICT` (`## Source Register`)
+2b. **Văn phong khách đọc** — sau khi sinh SPEC.md xong, **BẮT BUỘC gọi skill `humanizer`** (`.claude/skills/humanizer/SKILL.md`) trên toàn SPEC để loại 26 pattern AI-sound rồi áp dụng suggestion. **KHÔNG viết route path** (`/signup`, `/admin/*`, `/api/*`) vào SPEC — viết hành động khách thấy/làm (vd `Khách nhập email + mật khẩu. Xác thực bằng token` thay vì `/signup nhập email + mật khẩu`).
 3. **Bắt đầu từ "vì sao"** — hiểu vấn đề và giá trị nghiệp vụ trước khi nói tới giải pháp
 4. **Rõ ràng hơn đầy đủ** — AC đo được, không mơ hồ (`ac-standard.md` §7)
 5. **Đủ chức năng đo bằng tập hợp** — mốc là FR Register, không phải số nhóm hay số Story
