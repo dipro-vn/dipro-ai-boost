@@ -25,13 +25,17 @@ Hãy là **System Analyst**. Đọc `.claude/agents/system-analyst.md` §3 và c
 
 3. **Skill `inventory`** → `_internal/inventory.md` (7 section bắt buộc theo `.claude/skills/inventory/SKILL.md §3`). **Dùng REA MCP** cho section `05_UI_Structure` nếu có. Self-check PASS mới sang bước 4.
 
-4. **Multi-output parallel — 4 skill chạy đồng thời bằng concurrent tool calls (không chờ nhau):**
-   - **Skill `o2-api-doc`** → `02_API/API_Doc_<sys>_ver<N>.xlsx` → gate V-API
-   - **Skill `o3-db-doc`** → `03_DB/DB_Doc_<sys>_ver<N>.xlsx + ERD.png` → gate V-DB
-   - **Skill `o4-business-flow`** → `04_Flow/BUSINESS_FLOW.html` (template `templates/BUSINESS_FLOW_template.html`) → self-check JS
-   - **Skill `o4-detail-flow`** → `04_Flow/DETAIL_FLOW.html` (template `templates/DETAIL_FLOW_template.html`) → self-check JS
+4. **Multi-output — 3 skill (O2 + O3 parallel · O4 sequential):**
+   - **Skill `o2-api-doc`** (parallel) → `02_API/API_Doc_<sys>_ver<N>.xlsx` → gate V-API
+   - **Skill `o3-db-doc`** (parallel) → `03_DB/DB_Doc_<sys>_ver<N>.xlsx + ERD.png` → gate V-DB
+   - **Skill `o4-flows`** (SEQUENTIAL, feedback 02/12/2026) — 4 bước bên trong:
+     1. Phân tích nghiệp vụ → `_internal/business-analysis.md`
+     2. Phân tích chức năng (use-case) → `_internal/function-analysis.md`
+     3. **Self-check văn phong** (`.claude/skills/o4-flows/SKILL.md §4`) — chặn thuật ngữ technical
+     4. Agent build `_internal/o4-flows.json` → chạy `build-o4-html.py` sinh 2 HTML
+     **Script dùng:** `python3 .claude/skills/system-analyst/scripts/build-o4-html.py --flows _internal/o4-flows.json --business-template templates/BusinessFlow.html --detail-template templates/FunctionFLow.html --out-business 04_Flow/BUSINESS_FLOW.html --out-detail 04_Flow/DETAIL_FLOW.html`
 
-   Mỗi skill tự load template cố định + inventory.md, tự chạy self-check. **FAIL ở bất kỳ skill nào → không chạy O1 cuối.**
+   Mỗi skill tự load template cố định + inventory.md, tự chạy self-check. **FAIL ở bất kỳ skill nào → không chạy O1 cuối.** 2 skill cũ `o4-business-flow` + `o4-detail-flow` đã deprecated — không gọi riêng.
 
 5. **Skill `o1-overview` (chạy CUỐI CÙNG)** — load inventory + output O2/O3/O4 → viết `_internal/business.json` → **[BẮT BUỘC, KHÔNG SKIP]** gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview_<sys>_ver<N>.docx` có **link tương đối**:
    - `../02_API/API_Doc_<sys>_ver<N>.xlsx`
