@@ -13,11 +13,10 @@
 
 ## Tổng quan
 
-**Dipro AI Boost** là monorepo chứa **6 kit chuyên biệt** dành cho từng vai trò trong quy trình phát triển phần mềm. Mỗi kit là tập hợp cấu hình **Claude Code** reusable gồm agents, commands, skills, workflows, và rules đã được chuẩn hóa.
+**Dipro AI Boost** là monorepo chứa **5 kit chuyên biệt** dành cho từng vai trò trong quy trình phát triển phần mềm. Mỗi kit là tập hợp cấu hình **Claude Code** reusable gồm agents, commands, skills, workflows, và rules đã được chuẩn hóa.
 
 ```
 dipro-ai-kit/
-├── project-ai-kit/    → Orchestration toàn dự án (BMAD workflow)
 ├── backend-kit/       → NestJS + TypeORM + PostgreSQL
 ├── fe-kit/            → React 19 + Vite 7 + TanStack Query v5
 ├── mobile-ai-kit/     → Flutter (Riverpod) + React Native
@@ -47,7 +46,6 @@ claude --version
 
 | Kit | Dành cho | Stack | Hướng dẫn |
 |-----|----------|-------|-----------|
-| [`project-ai-kit`](project-ai-kit/README.md) | BA · Tech Lead · PM · QC · QA · Designer | Claude Code (multi-agent BMAD) | [README →](project-ai-kit/README.md) |
 | [`backend-kit`](backend-kit/README.md) | Backend Developer | NestJS · TypeORM 0.3.x · PostgreSQL · Redis | [README →](backend-kit/README.md) |
 | [`fe-kit`](fe-kit/README.md) | Frontend Developer | React 19 · Vite 7 · TanStack Query v5 · Redux Toolkit v2 · Ant Design v6 · TailwindCSS v4 | [README →](fe-kit/README.md) |
 | [`mobile-ai-kit`](mobile-ai-kit/README.md) | Mobile Developer | Flutter (Riverpod 3.x · Retrofit+Dio · auto_route) · React Native (RTK Query) | [README →](mobile-ai-kit/README.md) |
@@ -60,9 +58,9 @@ claude --version
 
 | Tool | Kit dùng | Chức năng |
 |------|---------|-----------|
-| `tilth` | project, backend, fe | Code search & analysis |
-| Playwright | qc-kit, project-ai-kit | E2E test automation |
-| Figma | brse-kit, project-ai-kit | Design reading |
+| `tilth` | backend, fe | Code search & analysis |
+| Playwright | qc-kit | E2E test automation |
+| Figma | brse-kit | Design reading |
 | CodeGraph / Understand-Anything | backend, mobile | Codebase navigation |
 
 ---
@@ -85,7 +83,7 @@ claude --version
 flowchart LR
     Q{"Loại dự án?"}
 
-    Q -->|"Dự án mới\nfull team"| PB["🏗️ Project Base\n─────────────────\nproject-ai-kit ✅\nbackend-kit ✅\nfe-kit ✅\nmobile-ai-kit ✅\nbrse-ai-kit ✅\nqc-kit-agent ✅"]
+    Q -->|"Dự án mới\nfull team"| PB["🏗️ Project Base\n─────────────────\nbackend-kit ✅\nfe-kit ✅\nmobile-ai-kit ✅\nbrse-ai-kit ✅\nqc-kit-agent ✅"]
 
     Q -->|"POC /\nprototype"| LB["🧪 Labo\n─────────────────\nChọn 1–3 kit\ntheo stack cần dùng"]
 
