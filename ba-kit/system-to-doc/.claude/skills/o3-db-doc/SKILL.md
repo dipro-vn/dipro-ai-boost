@@ -2,10 +2,23 @@
 
 > Sinh `03_DB/DB_Doc_<sys>_ver<N>.xlsx` + `ERD_<sys>_ver<N>.png`.
 
-## DOR
-- [ ] `inventory.md` section `04_DB` có ≥ 1 bảng
+## DOR (feedback 08/12/2026)
+- [ ] **`_internal/Inventory.md` tồn tại và đã đọc** (bắt buộc đọc trước khi tạo output)
+- [ ] Section `04_DB` có ≥ 1 bảng
 - [ ] `read-orm-schema.py` đã chạy: `recon/db-code/REPO-xx/{tables,columns,code-schema}.csv` tồn tại
 - [ ] ORM detected (Prisma / TypeORM / SQL migration) — nếu không có → ⬜ `db_mode=NONE`
+
+## §4 Schema xlsx (feedback 08/12/2026 — gọn lại)
+
+**Sheet `00_Overview`** — **BỎ** các cột:
+- ❌ DB Mode · Ghi chú · Related Function IDs · Confidence
+
+**Cột `Purpose`** trong `00_Overview`: agent **đọc nội dung các cột trong bảng** rồi **suy luận (giả định)** mục đích bảng. Không dùng giá trị từ `code-schema.csv` nếu trống — tự viết câu giả định (VD: "bảng lưu thông tin tài khoản người dùng — dựa vào cột `email, password_hash, created_at`").
+
+**Các sheet còn lại** (`01_Tables`, `02_Columns`, v.v.) — **BỎ**:
+- ❌ Evidence · Confidence
+
+**Self-check văn phong (feedback 08/12/2026):** sau khi build xong xlsx, agent mở xlsx, assert header 00_Overview + sample sheet không còn cột đã bỏ; mọi dòng `Purpose` có ≥ 1 câu (không trống, không "Cần xác nhận").
 
 ## DOD
 - [ ] File `03_DB/DB_Doc_…xlsx` + `ERD_…png` tồn tại (hoặc README ghi rõ ⬜ lý do bỏ qua)

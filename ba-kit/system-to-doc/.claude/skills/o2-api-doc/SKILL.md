@@ -2,9 +2,25 @@
 
 > Sinh `02_API/API_Doc_<sys>_ver<N>.xlsx` — danh sách API chi tiết từ code BE.
 
-## DOR
-- [ ] `inventory.md` tồn tại + section `03_API` có ≥ 1 API
+## DOR (feedback 08/12/2026)
+- [ ] **`_internal/Inventory.md` tồn tại và đã đọc** (bắt buộc đọc trước khi tạo output)
+- [ ] Section `03_API` có ≥ 1 API
 - [ ] `recon/code/<REPO-BE>/api-seed.csv` có dữ liệu
+
+## §4 Schema xlsx (feedback 08/12/2026 — gọn lại)
+
+**Sheet `00_Index`** — chỉ giữ các cột nghiệp vụ, **BỎ**:
+- ❌ Kind · Status · Ghi chú
+- ❌ Summary · Auth · Called By Screens · Related Tables
+
+**Từng sheet API** (1 sheet / endpoint) — **BỎ**:
+- ❌ Summary · Called By Screens · Status · Evidence
+
+**Section Request + Response** trong từng sheet API:
+- Đọc trực tiếp từ code (DTO, schema validator) hoặc từ output skill REA (`recon/rea/*`)
+- KHÔNG ghi "Cần xác nhận" nếu code có DTO rõ ràng
+
+**Self-check văn phong (feedback 08/12/2026):** sau khi build xong xlsx, agent phải mở xlsx bằng openpyxl, duyệt sheet `00_Index` + sample 3 sheet API đầu tiên, assert các cột đã bỏ KHÔNG còn trong header.
 
 ## DOD
 - [ ] File `02_API/API_Doc_…xlsx` tồn tại

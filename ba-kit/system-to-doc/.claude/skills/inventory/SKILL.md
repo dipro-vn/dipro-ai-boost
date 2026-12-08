@@ -18,32 +18,37 @@
 
 ## DOD — Definition of Done
 
-- [ ] File `outputs/ver<N>_*/_internal/inventory.md` tồn tại
+- [ ] File `outputs/ver<N>_*/_internal/Inventory.md` tồn tại (viết hoa `I`)
 - [ ] Đủ 7 section bắt buộc (§3)
 - [ ] Section `01_Meta` có ≥ 1 repo + commit hash
 - [ ] Section `02_Screens` có ≥ 1 màn, mỗi màn có Level1 + URL
 - [ ] Section `05_UI_Structure` có ≥ 3 mục (Colors, Typography, Layout) — hoặc ghi rõ "Cần chạy website / Cần REA"
+- [ ] **Có reference** tới 3 recon folder: `recon/rea/`, `recon/codegraph/`, `recon/ai-scan/` (feedback 08/12/2026)
 - [ ] Self-check PASS (§5)
 
 ---
 
-## §1 Luồng 3 bước
+## §1 Luồng 3 bước (feedback 08/12/2026 — bắt buộc 3 nguồn song song)
 
 ```
-Bước 1 — Quét code (song song, 3 nguồn)
-  ├─ scan-repo.py → recon/code/*.csv
-  ├─ read-orm-schema.py → recon/db-code/*.csv
-  └─ REA (nếu có) → recon/ui-structure/
-         ├─ Colors (tailwind/theme/CSS variables)
-         ├─ Typography (font config)
-         └─ Layout (grid/spacing)
+Bước 1 — Quét code SONG SONG 3 nguồn (bắt buộc, feedback 08/12):
+  ├─ REA MCP (mcp__rea__*) — skill reverse-engineer-anything
+  │     → _internal/recon/rea/*.md (UI structure, bundle, runtime)
+  ├─ codegraph skill → _internal/recon/codegraph/*.md
+  │     (nếu không có skill codegraph trong env, agent tự chạy
+  │      scan-repo.py + read-orm-schema.py + ghi .md thủ công)
+  └─ AI tự quét (Claude đọc code trực tiếp)
+         → _internal/recon/ai-scan/*.md (nghiệp vụ, actor, use-case)
          ↓
-Bước 2 — Agent viết inventory.md
-  Tổng hợp từ recon → _internal/inventory.md theo schema §3
+Bước 2 — Agent viết _internal/Inventory.md TỔNG HỢP 3 nguồn trên
+  + 7 section (§3) + reference link tới recon/rea/, recon/codegraph/,
+    recon/ai-scan/ cho người đọc tra ngược
          ↓
-Bước 3 — Self-check
-  Chạy script §5 → PASS → báo xong
+Bước 3 — Self-check (§5)
+  → PASS → báo xong
 ```
+
+**Bắt buộc:** Các skill `o1-overview`, `o2-api-doc`, `o3-db-doc`, `o4-flows` **phải đọc `_internal/Inventory.md` TRƯỚC KHI tạo output** (feedback 08/12/2026). Thiếu Inventory.md → DỪNG, không chạy tiếp.
 
 ---
 

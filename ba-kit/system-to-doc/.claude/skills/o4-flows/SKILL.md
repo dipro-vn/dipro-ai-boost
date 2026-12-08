@@ -1,41 +1,50 @@
-# O4 — Business + Function Flows Skill (gộp)
+# O4 — Business Flow Skill (feedback 08/12/2026 — chỉ còn BUSINESS_FLOW.html)
 
 > **Thay thế cả `o4-business-flow` + `o4-detail-flow` cũ** (feedback 02/12/2026).
-> Lý do gộp: output cũ chỉ mô tả technical, không phải nghiệp vụ. Fix bằng cách **phân tích deep 2 lớp (nghiệp vụ → chức năng) TRƯỚC khi vẽ**, có self-check văn phong để đảm bảo khách đọc hiểu.
+> **Cập nhật 08/12/2026:** **BỎ `DETAIL_FLOW.html`** — chỉ còn `BUSINESS_FLOW.html`.
+> Trước khi vẽ: **phân tích deep 2 lớp (nghiệp vụ → chức năng) + file `business.md` (VI)** rồi mới render HTML.
 
 **Companion:**
-- `templates/BusinessFlow.html` — template nghiệp vụ (swimlane actor rows, SVG)
-- `templates/FunctionFLow.html` — template chức năng (tabs + canvas boxes + exception panels)
-- `.claude/skills/system-analyst/scripts/build-o4-html.py` — script render JSON → 2 HTML
+- `templates/BusinessFlow.html` — template render, có tab (tab đầu = flow tổng quan · mỗi use-case = 1 tab) + 2 tab ngôn ngữ JA/VI
+- `.claude/skills/system-analyst/scripts/build-o4-html.py` — script render (chỉ dùng `--business-template` + `--out-business`)
 
-## DOR
-- [ ] `inventory.md` tồn tại + đủ `02_Screens` + `06_Roles` + `03_API`
-- [ ] 2 template HTML + script `build-o4-html.py` có trong kit
+## DOR (feedback 08/12/2026)
+- [ ] **`_internal/Inventory.md` tồn tại và đã đọc** (bắt buộc)
+- [ ] `inventory.md` section `02_Screens` + `06_Roles` + `03_API` có dữ liệu
+- [ ] Template `templates/BusinessFlow.html` + script `build-o4-html.py` có trong kit
 
 ## DOD
-- [ ] File `_internal/business-analysis.md` (phân tích nghiệp vụ, khách đọc được)
-- [ ] File `_internal/function-analysis.md` (danh sách chức năng + use-case steps)
+- [ ] File `_internal/business.md` (tiếng VI, 3 section — feedback 08/12, xem §2)
+- [ ] File `_internal/business-analysis.md` + `_internal/function-analysis.md` (analysis deep)
 - [ ] File `_internal/o4-flows.json` (schema của `build-o4-html.py`)
-- [ ] File `04_Flow/BUSINESS_FLOW.html` + `04_Flow/DETAIL_FLOW.html`
-- [ ] Mở 2 HTML trong browser không lỗi JS, VI/JP toggle hoạt động
-- [ ] **Self-check văn phong PASS** (§4)
+- [ ] File `04_Flow/BUSINESS_FLOW.html`
+- [ ] **KHÔNG** sinh `DETAIL_FLOW.html` (đã bỏ từ 08/12/2026)
+- [ ] Mở HTML trong browser không lỗi JS, VI/JP toggle hoạt động, tab đầu là flow tổng quan, mỗi use-case 1 tab
+- [ ] Self-check văn phong PASS (§4)
 
 ---
 
-## §1 Workflow — 4 bước SEQUENTIAL (không parallel)
+## §1 Workflow — 5 bước SEQUENTIAL (feedback 08/12/2026 — thêm Bước 0 + Bước 2b, bỏ DETAIL)
 
 ```
+Bước 0: Đọc _internal/Inventory.md (BẮT BUỘC)
+  → Thiếu Inventory.md → DỪNG, không chạy tiếp
+
 Bước 1: Phân tích nghiệp vụ (deep)
   → _internal/business-analysis.md
 
 Bước 2: Phân tích chức năng (deep, mỗi chức năng = use-case)
   → _internal/function-analysis.md
 
-Bước 3: Self-check văn phong 2 file trên
+Bước 2b: Tổng hợp thành _internal/business.md (feedback 08/12 — xem §2b)
+  → Tiếng Việt, 3 section: Tổng quan · Use-case theo Actor · Flow tổng quan
+
+Bước 3: Self-check văn phong trên 3 file (business/business-analysis/function-analysis)
   → PASS mới sang bước 4
 
-Bước 4: Build JSON + render 2 HTML
+Bước 4: Build JSON + render CHỈ 1 HTML (BUSINESS_FLOW.html)
   → _internal/o4-flows.json → build-o4-html.py
+  ❌ KHÔNG sinh DETAIL_FLOW.html (bỏ từ 08/12/2026)
 ```
 
 ---

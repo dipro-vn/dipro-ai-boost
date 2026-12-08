@@ -8,8 +8,8 @@
 - Skill `archify` — vẽ sơ đồ luồng nghiệp vụ tổng quan → PNG chèn vào chương 1
 
 ## DOR
-- [ ] `inventory.md` tồn tại
-- [ ] O2 (`02_API/API_Doc_…xlsx`), O3 (`03_DB/DB_Doc_…xlsx` + ERD.png), O4 (`04_Flow/BUSINESS_FLOW.html` + `DETAIL_FLOW.html`) đều tồn tại
+- [ ] **`_internal/Inventory.md` tồn tại và đã đọc** (feedback 08/12/2026 — bắt buộc đọc Inventory trước khi tạo output)
+- [ ] O2 (`02_API/API_Doc_…xlsx`), O3 (`03_DB/DB_Doc_…xlsx` + ERD.png), O4 (`04_Flow/BUSINESS_FLOW.html`) đều tồn tại
 - [ ] Mọi gate V-API, V-DB, V-O4 đã PASS
 
 ## DOD
@@ -85,28 +85,60 @@ python3 $S/verify-overview.py $V/01_Overview/Overview_…docx --out $I/gates/v3.
 
 ---
 
-## §4 Structure docx — 5 chương
+## §4 Structure docx (feedback 08/12/2026 — gọn lại, bỏ nhiều mục)
+
+**Đã BỎ hẳn:**
+- ❌ Chương "API & Batch" (bao gồm chú thích trạng thái Confirmed/To verify/Inferred)
+- ❌ Mục "Database" trong Tổng quan hệ thống (chương 1)
+- ❌ Dòng "Chưa có sơ đồ trên Figma — xem ảnh ERD trong thư mục 03_DB" (chương Database)
+- ❌ Mục "Màn hình liên quan" trong "Luồng nghiệp vụ chính" (chương 2)
+- ❌ Reference tới O5 Basic Design trong chương Website & màn hình
+- ❌ Mọi mention Figma MCP (đã bỏ từ 27/11/2026)
+
+**Bên thứ 3 (chương cuối):** chỉ giữ **3 cột: Tên · Loại · Mục đích**. Bỏ các cột Chiều, Trạng thái, Evidence.
+
+**Luồng nghiệp vụ chính (chương 2):**
+- Dùng skill **`archify`** kiểu **`workflow`** (BẮT BUỘC) — ảnh phải đẹp, không được dùng ảnh chữ
+- Agent chạy archify cho TỪNG flow trong `business.flows[]`, lưu PNG riêng vào `_internal/archify/flow-<slug>.png`
+
+**Văn phong:**
+- Viết như **Business Analyst mô tả sản phẩm** — không phải "trình bày kỹ thuật"
+- Tránh câu kiểu "Hệ thống bao gồm 3 module A, B, C" → viết "Khách hàng vào hệ thống để mua vé, chia theo..." (câu hành động, chủ ngữ = actor)
+- Áp dụng skill **`humanizer`** sau khi viết xong business.json + narrative.json
+
+---
+
+## §4b Structure docx — 5 chương (còn lại sau khi bỏ)
 
 ```
 Chương 1 — Tổng quan hệ thống
   1.1 Phạm vi dự án (từ 01_Meta)
-  1.2 Luồng nghiệp vụ (hình PNG từ Archify)
-  1.3 Nghiệp vụ chính (từ business.json)
+  1.2 Luồng nghiệp vụ (nhiều PNG từ Archify — 1 PNG / flow)
+  ❌ BỎ mục Database
+  ❌ BỎ hình vẽ "giới thiệu kỹ thuật"
 
-Chương 2 — Danh sách màn hình
+Chương 2 — Nghiệp vụ chính (từ business.json)
+  2.1 Hệ thống làm gì
+  2.2 Luồng nghiệp vụ chính
+      ❌ BỎ mục "Màn hình liên quan"
+  2.3 Trạng thái đối tượng chính (nếu có)
+
+Chương 3 — Website & màn hình
   Bảng từ ## 02_Screens (Level1 → Level3 + URL)
-  → Chi tiết xem O4 BUSINESS_FLOW.html / DETAIL_FLOW.html
+  → Chi tiết xem O4 BUSINESS_FLOW.html
+  ❌ KHÔNG reference tới O5 Basic Design
 
-Chương 3 — API
-  Bảng tóm tắt từ ## 03_API
-  → Chi tiết xem O2 API_Doc.xlsx
+❌ BỎ CHƯƠNG "API & Batch" HOÀN TOÀN
+❌ BỎ chú thích Confirmed/To verify/Inferred
 
 Chương 4 — Database
   Bảng tóm tắt từ ## 04_DB + ERD PNG chèn vào
   → Chi tiết xem O3 DB_Doc.xlsx
+  ❌ BỎ dòng "Chưa có sơ đồ Figma — xem ERD..."
 
-Chương 5 — Liên kết tài liệu
-  Danh sách file + link tương đối (xem §3)
+Chương 5 — Liên kết bên thứ 3
+  Bảng 3 cột: Tên · Loại · Mục đích
+  ❌ BỎ cột Chiều, Trạng thái, Evidence
 ```
 
 ---
