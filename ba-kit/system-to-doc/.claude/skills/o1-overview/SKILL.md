@@ -29,12 +29,21 @@ Bước 1 — Đọc inventory.md → viết _internal/business.json
   business.flows[] = mỗi luồng 1 object:
     { title, actor, screens, steps, flow_image: "<sẽ điền ở bước 2>" }
 
-Bước 2 — [BẮT BUỘC, không skip được] Gọi skill archify N+1 lần
-  - 1 ảnh tổng cho chương 1 → _internal/archify/flow-overview.png (truyền qua --flow-image)
-  - Với mỗi flow in business.flows[]: 1 ảnh riêng → _internal/archify/flow-<slug>.png
-    Ghi path vào business.flows[i].flow_image
-  ⛔ KHÔNG dùng 1 PNG tổng thay cho N ảnh riêng — render-overview-docx.py tự exit 2 nếu
-     bất kỳ flow nào thiếu flow_image.
+Bước 2 — [BẮT BUỘC, không skip được] Chạy `archify-flows.py` (1 script trọn gói)
+
+  python3 .claude/skills/system-analyst/scripts/archify-flows.py \
+      <_internal>/business.json \
+      --out <_internal>/archify \
+      --overview-title "<system> — Tổng quan luồng nghiệp vụ"
+
+  Script tự làm 4 bước:
+    [1/3] Sinh N+1 JSON specs (1 overview multi-lane + N per-flow single-lane)
+    [2/3] Gọi `archify render workflow` → HTML interactive (BẮT BUỘC tạo HTML trước)
+    [3/3] Playwright chromium → screenshot HTML → PNG
+    [4/4] Update business.json với flow_image path cho N flow
+
+  ⛔ KHÔNG dùng matplotlib shortcut — caption trong docx ghi "vẽ bằng Archify".
+  ⛔ KHÔNG viết JSON spec tay — script tự gen từ business.flows[].steps.
 
 Bước 3 — Chạy render-overview-docx.py (BẮT BUỘC --flow-image + business.flows[].flow_image)
   Script tự chèn: ảnh --flow-image vào chương 1 + ảnh flow_image dưới mỗi flow heading.

@@ -36,7 +36,7 @@ Hãy là **System Analyst**. Đọc `.claude/agents/system-analyst.md` §3 và c
      3. Render từng flow qua `.claude/skills/flow-file/scripts/render.py` → `04_Flow/<uc-id>.html`
      4. `build-business-flow-index.py _internal/flows 04_Flow` → `04_Flow/BUSINESS_FLOW.html` (index page, bảng + cards theo business)
 
-5. **Skill `o1-overview` (chạy CUỐI CÙNG)** — load inventory + output O2/O3/O4 → viết `_internal/business.json` → **[BẮT BUỘC]** gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview_<sys>_ver<N>.docx` có **link tương đối**:
+5. **Skill `o1-overview` (chạy CUỐI CÙNG)** — load inventory + output O2/O3/O4 → viết `_internal/business.json` (chưa có flow_image) → **[BẮT BUỘC]** chạy `archify-flows.py <business.json> --out <_internal>/archify` (sinh JSON → HTML Archify → PNG qua Playwright → update business.json với flow_image) → render `Overview_<sys>_ver<N>.docx` có **link tương đối**:
    - `../02_API/API_Doc_<sys>_ver<N>.xlsx`
    - `../03_DB/ERD_<sys>_ver<N>.png`
    - `../04_Flow/BUSINESS_FLOW.html`
