@@ -1,0 +1,9 @@
+{"id":"order_example","title":["注文の流れ（見本）","Luồng đặt hàng (mẫu)"],"goal":["注文から出荷まで","Từ đặt hàng đến xuất kho"],"source":"(ví dụ) spec §3",
+"actors":[{"id":"cus","name":["お客様","Khách"]},{"id":"sys","name":["システム","Hệ thống"]},{"id":"wh","name":["倉庫","Kho"]}],
+"main":{"steps":[
+{"id":"s1","actor":"cus","text":["注文を送る","Gửi đơn hàng"]},
+{"id":"s2","actor":"sys","text":["在庫を確認して受付","Kiểm tồn kho, nhận đơn"],"data":["状態: 受付","Trạng thái: nhận"]},
+{"id":"s3","actor":"wh","text":["ピッキングして出荷","Lấy hàng và xuất kho"]}]},
+"exceptions":[{"id":"e1","at":"s2","kind":"data","trigger":["在庫が足りない","Không đủ tồn kho"],"trigger_actor":"sys",
+"steps":[{"actor":"sys","text":["お客様へ欠品を知らせる","Báo khách hết hàng"]}],
+"result":"end","result_text":["注文は保留","Đơn tạm giữ"],"ref":"spec §3.2"}]}
