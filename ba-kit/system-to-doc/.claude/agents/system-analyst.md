@@ -63,15 +63,14 @@ Chưa có baseline mà user đưa CR → nói rõ phải chạy Luồng 1 trư�
 
 ---
 
-## 2. Output — Definition of Done của Luồng 1 (feedback 27/11/2026 — gọn 4 output)
+## 2. Output — Definition of Done của Luồng 1 (feedback 08/12/2026 — chỉ còn BUSINESS_FLOW)
 
 | # | Output | Bắt buộc? | File trong `ver<N>_.../` | Skill |
 |---|---|---|---|---|
-| **O1** | Tài liệu tổng hợp (docx) — phạm vi · tổng quan · nghiệp vụ chính · 1 bảng tổng màn/API/DB · **link tương đối** tới O2/O3/O4 | ✅ LUÔN · chạy **CUỐI CÙNG** sau O2/O3/O4 | `01_Overview/Overview_<sys>_ver<N>.docx` | `.claude/skills/o1-overview/` |
-| **O2** | API Documentation (+ Batch) | ✅ khi có source | `02_API/API_Doc_…xlsx` | `.claude/skills/o2-api-doc/` |
-| **O3** | Database Documentation (+ ERD png) | ✅ khi có DB hoặc ORM/migration | `03_DB/DB_Doc_…xlsx` · `03_DB/ERD_…png` | `.claude/skills/o3-db-doc/` |
-| **O4 BF** | `BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh (Actor × Process Group, template `templates/BusinessFlow.html`) | ✅ LUÔN | `04_Flow/BUSINESS_FLOW.html` | `.claude/skills/o4-flows/` |
-| **O4 DF** | `DETAIL_FLOW.html` — luồng chi tiết từng chức năng (swimlane + use-case steps + nhánh lỗi, template `templates/FunctionFLow.html`) | ✅ LUÔN | `04_Flow/DETAIL_FLOW.html` | `.claude/skills/o4-flows/` |
+| **O1** | Tài liệu tổng hợp (docx) — phạm vi · tổng quan nghiệp vụ · bảng màn · bảng DB · **link tương đối** tới O2/O3/O4. **BỎ chương API & Batch** và dòng "Database" trong chương 1 (feedback 08/12). | ✅ LUÔN · chạy **CUỐI CÙNG** sau O2/O3/O4 | `01_Overview/Overview_<sys>_ver<N>.docx` | `.claude/skills/o1-overview/` |
+| **O2** | API Documentation (+ Batch). Feedback 08/12: `00_Index` bỏ Kind/Status/Summary/Auth/Called By Screens/Related Tables; sheet riêng bỏ Summary/Called By/Status/Evidence. | ✅ khi có source | `02_API/API_Doc_…xlsx` | `.claude/skills/o2-api-doc/` |
+| **O3** | Database Documentation (+ ERD png). Feedback 08/12: `00_Overview` bỏ DB Mode/Related Function IDs/Confidence; các sheet khác bỏ Evidence/Confidence; Purpose tự suy luận từ cột. | ✅ khi có DB hoặc ORM/migration | `03_DB/DB_Doc_…xlsx` · `03_DB/ERD_…png` | `.claude/skills/o3-db-doc/` |
+| **O4** | `04_Flow/BUSINESS_FLOW.html` (index tổng) + `04_Flow/<uc-id>.html` (N file use-case) — **trích từ handler code** qua `extract-flows-from-code.py`; mỗi file = schema HongDT (luồng chính + nhánh bất thường), render bằng `.claude/skills/flow-file/scripts/render.py`. 2 ngôn ngữ VI/JA. | ✅ LUÔN | `04_Flow/*.html` | `.claude/skills/o4-flows/` + `.claude/skills/flow-file/` |
 | — | Index version | ✅ LUÔN | `README.md` + `run-log.md` | `versioning.md` |
 
 **ĐÃ BỎ khỏi Luồng 1** (feedback 27/11/2026):
@@ -90,17 +89,16 @@ Script cũ cho O5/O6/O7/O8 (`build-devsetup.py` · `verify-bug-list.py` · `veri
 
 ## 3. Luồng 1 — 1 lệnh xuyên suốt (feedback 27/11/2026)
 
-**1 lệnh `/analyze-system`, chạy xuyên suốt — không 2 giai đoạn, không Playwright.** Ra 4 output: **O1 Overview · O2 API · O3 DB · O4 (BUSINESS_FLOW.html + DETAIL_FLOW.html)**.
+**1 lệnh `/analyze-system`, chạy xuyên suốt — không 2 giai đoạn, không Playwright.** Ra 4 output: **O1 Overview · O2 API · O3 DB · O4 BUSINESS_FLOW.html**.
 
-> **Quyết định lớn 27/11/2026 — Luồng 1 gọn lại:**
-> - **Bỏ hoàn toàn Playwright** — chỉ đọc code, không mở website → Luồng 1 nhanh gấp 5-10 lần
-> - **Bỏ O5 Basic Design** khỏi Luồng 1 → chuyển sang command riêng `/basic-design` (opt-in, chạy sau Luồng 1 nếu user muốn — tốn time + token)
-> - **Bỏ O6 Design System, O7 Bug list, O8 DevSetup** — không cần thiết cho tài liệu baseline
-> - **O4 KHÔNG DÙNG FIGMA** — thay bằng 2 file HTML template cố định:
->   - `BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh, Actor × Process Group (artifact ref: `PC94Tbdzxxd6uSkbdd6JW5`)
->   - `DETAIL_FLOW.html` — luồng chi tiết từng chức năng, swimlane + condition + error (artifact ref: `X5YHK9R25MRkD3BiNDsbpm`)
-> - **Inventory chuyển từ `.xlsx` → `.md`** — dễ git-diff, dễ đọc, agent đọc nhanh hơn; thêm section `05_UI_Structure` (Colors/Typography/Layout từ FE code qua REA MCP)
-> - **Mỗi output là 1 skill** trong `.claude/skills/{inventory,o1-overview,o2-api-doc,o3-db-doc,o4-business-flow,o4-detail-flow}/`, có DOR / DOD / self-check
+> **Quyết định lớn 08/12/2026 (áp lên 27/11):**
+> - Luồng 1 gọn lại 4 output, không Playwright (27/11)
+> - **O4 chỉ còn `BUSINESS_FLOW.html`** — bỏ `DETAIL_FLOW.html` (08/12). Trước khi vẽ: tạo `_internal/business.md` VI 3-section (Tổng quan · Use-case theo Actor · Flow tổng quan).
+> - **Inventory `_internal/Inventory.md`** là nguồn duy nhất cho mọi skill O1–O4; gộp output của REA, codegraph, AI tự quét (08/12).
+> - **O1 Overview docx** bỏ chương "API & Batch" + dòng Database ở chương 1 + "Màn hình liên quan" + "Chưa có sơ đồ trên Figma". Bảng bên thứ 3 còn 3 cột Tên·Loại·Mục đích.
+> - **O2 API xlsx** `00_Index` còn 5 cột (No/API ID/Group/Method/Path). Sheet riêng bỏ Summary/Called By/Status/Evidence.
+> - **O3 DB xlsx** `00_Overview` 7 cột (No/Table/Purpose/#Columns/PK/FK/Referenced by), Purpose tự suy luận từ cột. Sheet khác bỏ Evidence/Confidence.
+> - **Mỗi output là 1 skill** trong `.claude/skills/{inventory,o1-overview,o2-api-doc,o3-db-doc,o4-flows}/`, có DOR / DOD / self-check
 
 **Phần mềm là app (mobile / desktop):** vẫn chạy được Luồng 1 mới — tất cả đọc từ code, không phụ thuộc web runtime.
 
@@ -114,8 +112,8 @@ Script cũ cho O5/O6/O7/O8 (`build-devsetup.py` · `verify-bug-list.py` · `veri
 | 1 | **Preflight Luồng 1** — hỏi: tên / phạm vi, source code (repo · FE/BE/Mobile), DB, ngôn ngữ / người đọc, loại phần mềm (web / app). **KHÔNG hỏi website URL, KHÔNG hỏi Figma, KHÔNG hỏi 4 câu an toàn** (bỏ Playwright → không cần) | 🟡 P0 · P5 · P10 |
 | 2 | **S1** `scan-sensitive.py` (exit 3 → DỪNG) → đọc code → `extract-design-tokens.py --code-only` → Discovery Brief + Quyết định lớn → `version-tool.py next --create` | 🔴 S1 · 🟡 Brief |
 | 3 | **Skill `inventory`** — sinh `_internal/inventory.md` (7 section) bằng script + REA MCP (nếu có) cho section `05_UI_Structure`. Thay thế `inventory.xlsx` cũ (feedback 27/11/2026). DOR / DOD / self-check xem `.claude/skills/inventory/SKILL.md` | 🔴 V-inv (self-check) |
-| 4 | **Multi-output parallel — 4 skill chạy đồng thời (concurrent tool calls):** `skills/o2-api-doc` · `skills/o3-db-doc` · `skills/o4-business-flow` · `skills/o4-detail-flow`. Mỗi skill tự load template cố định, tự chạy self-check, tự PASS gate. Không chờ nhau. | 🔴 V-API · V-DB · V-O4-BF · V-O4-DF |
-| 5 | **Skill `o1-overview` (chạy cuối cùng)** — load tất cả output O2/O3/O4 → viết `_internal/business.json` → gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview.docx` có **link tương đối** tới O2 xlsx + O3 ERD + O4 BUSINESS_FLOW.html + O4 DETAIL_FLOW.html. BẮT BUỘC Archify PASS trước khi render docx | 🔴 V3 |
+| 4 | **Multi-output — 3 skill (O2 + O3 parallel · O4 sequential):** `skills/o2-api-doc` · `skills/o3-db-doc` chạy parallel; `skills/o4-flows` sequential 4 bước nội tại (business-analysis → function-analysis → self-check văn phong → render `BUSINESS_FLOW.html`). | 🔴 V-API · V-DB · V-O4 |
+| 5 | **Skill `o1-overview` (chạy cuối cùng)** — load tất cả output O2/O3/O4 → viết `_internal/business.json` → gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview.docx` có **link tương đối** tới O2 xlsx + O3 ERD + O4 BUSINESS_FLOW.html. BẮT BUỘC Archify PASS trước khi render docx | 🔴 V3 |
 | 6 | Self-test · `detect-pii.js --scan` · `build-version-index.py` (không còn `--skip` vì tất cả output đã sinh) · run-log | 🔴 V9 · H06 scan |
 | 7 | **Báo cáo cuối Luồng 1** + **highlight command tùy chọn:** *"Luồng 1 xong. Nếu bạn muốn có tài liệu màn hình chi tiết (ảnh thật từ website + đánh số badge + P/Q từng item), gọi `/basic-design` sau đây. Lưu ý: tốn thời gian (~30-60 phút/site) + token đáng kể vì phải chạy Playwright."* | 🟡 Báo cáo |
 

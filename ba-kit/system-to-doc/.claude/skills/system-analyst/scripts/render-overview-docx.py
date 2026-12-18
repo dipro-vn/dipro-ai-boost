@@ -48,9 +48,10 @@ FK_EMPTY = ("", "—", "-", "No", "NO", "N/A", S.NEED_CONFIRM)
 SCREEN_TYPES = S.SCREEN_TYPE
 API_STATUS = S.API_STATUS
 
+# Feedback 08/12/2026: bỏ chương "API & Batch", bỏ Database khỏi chương 1.
 CHAPTERS = [
     "0. Phạm vi & nguồn khảo sát", "1. Tổng quan hệ thống", "2. Nghiệp vụ chính",
-    "3. Website & màn hình", "4. API & Batch", "5. Database", "6. Liên kết bên thứ 3",
+    "3. Website & màn hình", "4. Database", "5. Liên kết bên thứ 3",
 ]
 BIZ_SECTIONS = ["2.1 Hệ thống này làm gì", "2.2 Luồng nghiệp vụ chính", "2.3 Trạng thái của đối tượng chính"]
 API_HEAD = ["Tổng", "API", "Batch", "Webhook/Queue"] + API_STATUS
@@ -211,6 +212,16 @@ def main():
     nar = json.load(open(a.narrative, encoding="utf8"))
     biz = json.load(open(a.business, encoding="utf8"))
     idx = json.load(open(a.index, encoding="utf8"))
+
+    # Feedback 08/12/2026: BẮT BUỘC mỗi flow có ảnh Archify riêng (SKILL o1-overview §1 Bước 2).
+    # Thiếu → chặn render, buộc agent gọi skill archify trước.
+    missing_imgs = [f.get("title", "?") for f in biz.get("flows", [])
+                    if not f.get("flow_image") or not os.path.isfile(f["flow_image"])]
+    if missing_imgs:
+        print("THIEU anh Archify cho %d flow — goi skill archify roi ghi path vao "
+              "business.flows[i].flow_image truoc khi render:\n  %s"
+              % (len(missing_imgs), "\n  ".join(missing_imgs)), file=sys.stderr)
+        return 2
     cnt = summary_counts(data)
     links = figma_links(a.figma_links)
     db_mode = meta.get("db_mode", S.NEED_CONFIRM)
@@ -234,8 +245,8 @@ def main():
     add_table(doc, ["Repo ID", "Loại", "Stack", "Cho site"],
               [[r.get("Repo ID"), r.get("Kind"), r.get("Stack"), r.get("For Site")]
                for r in data["11_Repo"]] or [[DASH, "Không có source code"]])
+    # Feedback 08/12/2026: bỏ dòng Database trong chương 0.
     add_table(doc, ["Hạng mục", "Giá trị"], [
-        ["Database", db_mode],
         ["Tài khoản (vai trò)", ", ".join(role_names(meta, data["10_Site"])) or S.NEED_CONFIRM],
     ])
 
@@ -273,8 +284,7 @@ def main():
             doc.add_paragraph("Hình: luồng %s (Archify)" % f["title"]).italic = True
         for i, st in enumerate(f.get("steps", []), 1):
             doc.add_paragraph("%d. %s" % (i, st))
-        if f.get("screens"):
-            doc.add_paragraph("Màn hình liên quan: %s" % ", ".join(f["screens"]))
+        # Feedback 08/12/2026: bỏ "Màn hình liên quan" trong 2.2.
         if need(f):
             doc.add_paragraph(need(f))
     doc.add_heading(BIZ_SECTIONS[2], level=2)
@@ -291,36 +301,28 @@ def main():
     doc.add_heading(CHAPTERS[3], level=1)
     total_screens = sum((r[1] or 0) for r in cnt["sites"]) if cnt["sites"] else 0
     total_sites = len(cnt["sites"])
-    doc.add_paragraph("Tổng: %d website · %d màn hình. Chi tiết luồng màn: 04_Flow/BUSINESS_FLOW.html và DETAIL_FLOW.html."
+    doc.add_paragraph("Tổng: %d website · %d màn hình. Chi tiết luồng nghiệp vụ: 04_Flow/BUSINESS_FLOW.html."
                       % (total_sites, total_screens))
     add_table(doc, ["Site", "Số màn hình"] + SCREEN_TYPES, cnt["sites"])
 
-    # 4
-    doc.add_heading(CHAPTERS[4], level=1)
+    # Feedback 08/12/2026: bỏ chương "API & Batch" hoàn toàn.
     apis = data["07_API"]
-    if apis:
-        doc.add_paragraph("Số API / batch theo loại và trạng thái bằng chứng. Danh sách chi tiết: O2 API doc.")
-        add_table(doc, API_HEAD, cnt["api"])
-    else:
-        doc.add_paragraph("Không phát hiện API/batch trong source code đã khảo sát.")
 
-    # 5
-    doc.add_heading(CHAPTERS[5], level=1)
+    # 4 Database
+    doc.add_heading(CHAPTERS[4], level=1)
     if db_mode == "NONE":
-        doc.add_paragraph("Database not available.")
-        doc.add_paragraph("Không được cấp dump/kết nối DB và không có migration/ORM để suy ra "
-                          "(db_mode=NONE).")
+        doc.add_paragraph("Không được cấp DB và không có migration/ORM để suy ra (db_mode=NONE).")
     else:
-        doc.add_paragraph("Nguồn: %s. Chi tiết: 03_DB/DB_Doc.xlsx · sơ đồ ERD: 03_DB/ERD.png." % db_mode)
+        # Feedback 08/12/2026: bỏ dòng "Chưa có sơ đồ trên Figma — xem ảnh ERD trong thư mục 03_DB."
+        doc.add_paragraph("Chi tiết: 03_DB/DB_Doc.xlsx · sơ đồ ERD: 03_DB/ERD.png.")
         add_table(doc, ["Chỉ số DB", "Giá trị"], cnt["db"])
 
-    # 6
-    doc.add_heading(CHAPTERS[6], level=1)
+    # 5 Liên kết bên thứ 3 — feedback 08/12: chỉ 3 cột Tên · Loại · Mục đích
+    doc.add_heading(CHAPTERS[5], level=1)
     exts = data["09_Integration"]
     if exts:
-        add_table(doc, ["EXT ID", "Tên", "Loại", "Mục đích", "Chiều", "Trạng thái"],
-                  [[r.get("EXT ID"), r.get("Name"), r.get("Kind"), r.get("Purpose"),
-                    r.get("Direction"), r.get("Status")] for r in exts])
+        add_table(doc, ["Tên", "Loại", "Mục đích"],
+                  [[r.get("Name"), r.get("Kind"), r.get("Purpose")] for r in exts])
     else:
         doc.add_paragraph("Không phát hiện liên kết bên thứ 3.")
 

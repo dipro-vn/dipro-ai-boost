@@ -28,12 +28,12 @@ except ImportError:
 import bd_styles as ST
 
 NA = "—"
-OVERVIEW_COLS = ["No", "Table", "Purpose", "#Columns", "PK", "FK →", "Referenced by",
-                 "Related Function IDs", "Confidence"]
-REL_COLS = ["No", "From Table", "From Column", "To Table", "To Column", "Kind",
-            "Cardinality", "Evidence"]
+# Feedback 08/12/2026: 00_Overview bỏ DB Mode/Related Function IDs/Confidence;
+#                     các sheet còn lại bỏ Evidence/Confidence. Purpose suy luận từ cột.
+OVERVIEW_COLS = ["No", "Table", "Purpose", "#Columns", "PK", "FK →", "Referenced by"]
+REL_COLS = ["No", "From Table", "From Column", "To Table", "To Column", "Kind", "Cardinality"]
 GRID_COLS = ["No", "Column", "Type", "Format", "Max Length", "Nullable", "Default", "PK", "FK",
-             "Constraint", "Purpose/Meaning", "Evidence", "Confidence"]
+             "Constraint", "Purpose/Meaning"]
 LOGICAL = re.compile(r"logical\s+FK\s*:\s*([\w.$]+)\.([\w$]+)\s*(?:→|->|=>)\s*([\w.$]+)\.([\w$]+)"
                      r"(?:\s*[—–-]+\s*([^\n;]*))?", re.I)
 EV_RE = re.compile(r"EV-\d{4,}")
@@ -338,11 +338,9 @@ def main():
     n_fk = sum(1 for r in rels if r["kind"] == "FK")
     r = kv_block(ws0, 3, [
         ("System", a.system), ("Version", a.version),
-        ("Generated", datetime.date.today().isoformat()), ("DB Mode", mode),
+        ("Generated", datetime.date.today().isoformat()),
         ("#Tables", len(tables)), ("#Columns", ncol),
         ("#Relationships", "%d (FK %d · Logical %d)" % (len(rels), n_fk, len(rels) - n_fk)),
-        ("Ghi chu", S.NEED_CONFIRM + " = chua co bang chung tu code/DB; — = khong ap dung. "
-                    "Bam ten bang de mo sheet chi tiet."),
     ])
     hdr = r + 1
     out_by, in_by = {}, {}
@@ -350,37 +348,69 @@ def main():
         tag = "" if rel["kind"] == "FK" else " (logical)"
         out_by.setdefault(rel["from_t"], []).append(rel["to_t"] + tag)
         in_by.setdefault(rel["to_t"], []).append(rel["from_t"] + tag)
+    def _infer_purpose(name, table_cols):
+        """Suy luận Purpose từ tên bảng + các cột — feedback 08/12/2026."""
+        p = v(t.get("Purpose"))
+        if p and p != S.NEED_CONFIRM:
+            return p
+        col_names = [c.get("Column", "") for c in table_cols]
+        n = name.lower()
+        hints = []
+        if any("email" in c.lower() for c in col_names) and any("password" in c.lower() for c in col_names):
+            hints.append("lưu tài khoản đăng nhập")
+        if "user" in n or "account" in n:
+            hints.append("người dùng")
+        if "order" in n or "booking" in n or "cart" in n:
+            hints.append("đơn / giao dịch")
+        if "log" in n or "history" in n or "activity" in n:
+            hints.append("lịch sử thao tác")
+        if "setting" in n or "config" in n:
+            hints.append("cấu hình hệ thống")
+        if "tenant" in n or "facility" in n or "shop" in n or "store" in n:
+            hints.append("cơ sở / cửa hàng")
+        if "ticket" in n:
+            hints.append("vé / phiếu")
+        if "news" in n or "notification" in n or "message" in n:
+            hints.append("tin / thông báo")
+        if "payment" in n or "gmo" in n or "transaction" in n:
+            hints.append("thanh toán")
+        if not hints:
+            # lọc cột gợi ý
+            kws = [c for c in col_names if c in ("name", "title", "code", "type", "status")]
+            if kws:
+                hints.append("dữ liệu theo %s" % ", ".join(kws[:3]))
+            else:
+                return "Lưu dữ liệu `%s` (suy luận từ %d cột)" % (name, len(table_cols))
+        return "Bảng " + " · ".join(hints) + " (suy luận từ cấu trúc cột)"
+
     rows = []
     for i, t in enumerate(tables, start=1):
         name = t["Table"]
-        funcs = list(dict.fromkeys(S.split_ids(t.get("Related Function IDs")) +
-                                   [f for f in fmap.get(name, []) if f]))
-        funcs = [f for f in funcs if f != S.NEED_CONFIRM]
-        rows.append([i, name, v(t.get("Purpose")), len(cols.get(name, [])), v(t.get("PK"), NA),
+        rows.append([i, name, _infer_purpose(name, cols.get(name, [])),
+                     len(cols.get(name, [])), v(t.get("PK"), NA),
                      ", ".join(dict.fromkeys(out_by.get(name, []))) or NA,
-                     ", ".join(dict.fromkeys(in_by.get(name, []))) or NA,
-                     ", ".join(funcs) or S.NEED_CONFIRM, v(t.get("Confidence"))])
-    write_grid(ws0, hdr, OVERVIEW_COLS, rows, center_cols=(1, 4, 9))
+                     ", ".join(dict.fromkeys(in_by.get(name, []))) or NA])
+    write_grid(ws0, hdr, OVERVIEW_COLS, rows, center_cols=(1, 4))
     for i, t in enumerate(tables):
         link(ws0.cell(hdr + 1 + i, 2), tsheet[t["Table"]], "B2")
-    set_widths(ws0, [16, 28, 46, 10, 16, 28, 28, 22, 12])
-    ws0.column_dimensions["A"].width = 18
+    set_widths(ws0, [6, 28, 60, 10, 16, 28, 28])
+    ws0.column_dimensions["A"].width = 6
 
     # --- 01_Relationships
     ws1["A1"] = "RELATIONSHIPS — %s" % a.system
     ws1["A1"].font = Font(name=ST.FONT, size=13, bold=True, color="FF1F4E78")
     link(ws1["E1"], "00_Overview", "A1", "← Overview")
-    rrows = [[i, x["from_t"], x["from_c"], x["to_t"], x["to_c"], x["kind"], x["card"], x["ev"]]
+    rrows = [[i, x["from_t"], x["from_c"], x["to_t"], x["to_c"], x["kind"], x["card"]]
              for i, x in enumerate(rels, start=1)]
     if not rrows:
-        rrows = [[1, NA, NA, NA, NA, NA, NA, "Khong tim thay FK vat ly hay quan he logic"]]
+        rrows = [[1, NA, NA, NA, NA, NA, "Khong tim thay FK vat ly hay quan he logic"]]
     write_grid(ws1, 3, REL_COLS, rrows, center_cols=(1, 6, 7))
     for i, x in enumerate(rels):
         if x["from_t"] in tsheet:
             link(ws1.cell(4 + i, 2), tsheet[x["from_t"]], "B2")
         if x["to_t"] in tsheet:
             link(ws1.cell(4 + i, 4), tsheet[x["to_t"]], "B2")
-    set_widths(ws1, [6, 26, 22, 26, 18, 18, 14, 26])
+    set_widths(ws1, [6, 26, 22, 26, 18, 18, 14])
 
     # --- 02_ERD
     ws2["A1"] = "ERD — %s" % a.system
@@ -406,10 +436,9 @@ def main():
         name = t["Table"]
         ws = wb.create_sheet(tsheet[name])
         link(ws["A1"], "00_Overview", "A%d" % (hdr + 1 + tables.index(t)), "← Overview")
-        ev = v(t.get("Evidence"))
-        r = kv_block(ws, 2, [("TABLE", name), ("Purpose", v(t.get("Purpose"))),
+        r = kv_block(ws, 2, [("TABLE", name),
+                             ("Purpose", _infer_purpose(name, cols.get(name, []))),
                              ("PK", v(t.get("PK"), NA)), ("FK", v(t.get("FK"), NA)),
-                             ("Evidence / Confidence", "%s · %s" % (ev, v(t.get("Confidence")))),
                              ("Note", v(t.get("Note"), NA))])
         ws["B2"].font = Font(name=ST.FONT, size=12, bold=True, color="FF1F4E78")
         for rr in range(2, r):
@@ -419,8 +448,7 @@ def main():
             fk = v(c.get("FK"), NA)
             grow.append([i, v(c.get("Column")), v(c.get("Type")), v(c.get("Format")),
                          v(c.get("Max Length"), NA), v(c.get("Nullable")), v(c.get("Default"), NA),
-                         v(c.get("PK"), "No"), fk, v(c.get("Constraint"), NA), v(c.get("Meaning")),
-                         v(c.get("Evidence"), ev), v(c.get("Confidence"))])
+                         v(c.get("PK"), "No"), fk, v(c.get("Constraint"), NA), v(c.get("Meaning"))])
         if not grow:
             grow = [[1, S.NEED_CONFIRM] + [S.NEED_CONFIRM] * (len(GRID_COLS) - 2)]
         write_grid(ws, r + 1, GRID_COLS, grow, center_cols=(1, 5, 6, 8, 13))
@@ -428,7 +456,7 @@ def main():
             m = re.match(r"^([\w.$]+)\.([\w$]+)$", (c.get("FK") or "").strip())
             if m and m.group(1) in tsheet:
                 link(ws.cell(r + 2 + i, 9), tsheet[m.group(1)], "B2")
-        set_widths(ws, [22, 24, 22, 22, 12, 10, 18, 7, 20, 30, 44, 14, 12])
+        set_widths(ws, [22, 24, 22, 22, 12, 10, 18, 7, 20, 30, 44])
 
     for ws in wb.worksheets:
         ws.sheet_view.zoomScale = 100

@@ -12,7 +12,7 @@
 
 | Luồng | Lệnh | Spec |
 |---|---|---|
-| **1 — Baseline** — 1 lệnh xuyên suốt (không Playwright, không Figma, feedback 27/11/2026). Chạy 4 skill parallel: O2 API · O3 DB · O4 BUSINESS_FLOW.html · O4 DETAIL_FLOW.html → sau đó O1 Overview docx cuối cùng | `/analyze-system` | `system-analyst.md` §3 |
+| **1 — Baseline** — 1 lệnh xuyên suốt (không Playwright, không Figma, feedback 08/12/2026). Chạy O2 API · O3 DB parallel + O4 BUSINESS_FLOW.html sequential 4 bước → sau đó O1 Overview docx cuối cùng | `/analyze-system` | `system-analyst.md` §3 |
 | **(opt-in sau Luồng 1)** — Tài liệu màn hình chi tiết (ảnh thật + badge + P/Q từng item) | `/basic-design` | `.claude/agents/basic-design.md` |
 | **2 — Change Request** — **BẮT BUỘC** trỏ tới code FE (lấy màu) + website hiện tại (dùng tool đọc UI) trước khi vẽ CR-3 | `/change-request <file / link / nội dung>` | `.claude/sys-agent/flow-2-change-request.md` |
 
@@ -26,11 +26,10 @@
 
 | # | Output | Skill | Gate |
 |---|---|---|---|
-| **O1** | docx tổng hợp — phạm vi · hình luồng nghiệp vụ (Archify PNG) · bảng tổng màn/API/DB · **link tương đối** tới O2 xlsx, O3 ERD png, O4 BUSINESS_FLOW.html, O4 DETAIL_FLOW.html | `.claude/skills/o1-overview/` | V3 |
+| **O1** | docx tổng hợp — phạm vi · hình luồng nghiệp vụ (Archify PNG) · bảng tổng màn/DB · **link tương đối** tới O2 xlsx, O3 ERD png, O4 BUSINESS_FLOW.html. Bỏ chương API & Batch + dòng Database trong chương 1 + "Màn hình liên quan". | `.claude/skills/o1-overview/` | V3 |
 | **O2** | API Documentation xlsx — danh sách endpoint chi tiết | `.claude/skills/o2-api-doc/` | V-API |
 | **O3** | Database Documentation xlsx + ERD png | `.claude/skills/o3-db-doc/` | V-DB |
-| **O4 BF** | `04_Flow/BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh, Actor × Process Group (template cố định `templates/BUSINESS_FLOW_template.html`) | `.claude/skills/o4-business-flow/` | V-O4-BF (self-check JS) |
-| **O4 DF** | `04_Flow/DETAIL_FLOW.html` — luồng chi tiết từng function, swimlane + condition + error path (template cố định `templates/DETAIL_FLOW_template.html`) | `.claude/skills/o4-detail-flow/` | V-O4-DF (self-check JS) |
+| **O4** | `04_Flow/BUSINESS_FLOW.html` — luồng nghiệp vụ toàn cảnh, tab đầu = flow tổng quan, mỗi use-case = 1 tab, 2 tab VI/JA. Trước khi vẽ: tạo `_internal/business.md` VI 3-section. Template cố định `templates/BusinessFlow.html`. | `.claude/skills/o4-flows/` | V-O4 (self-check văn phong) |
 
 **BỎ** khỏi Luồng 1 (feedback 27/11/2026):
 - ❌ O5 Basic Design → chuyển sang command riêng `/basic-design` (opt-in sau Luồng 1 nếu user muốn)
@@ -45,10 +44,10 @@
 **Output Luồng 2** → `outputs/CR-<id>_<DDMMYY>_<slug>/`:
 - `CR-<id>_Impact.xlsx` (7 sheet: `Summary` · `Estimation` · `Screen` · `API` · `Database` · `Figma` · `Q&A`)
 - **CR-3 màn đề xuất** — **BẮT BUỘC** (feedback 27/11/2026):
-  1. Hỏi user URL website hiện tại
-  2. REA MCP (`mcp__rea__inspect_web_page`) đọc UI thật của màn liên quan
-  3. Đọc FE code (tailwind/theme config) extract màu chính đang dùng
-  4. Chỉ vẽ CR-3 sau khi đã có 2 nguồn trên — không tự đặt màu/style
+  1. Đọc `inventory.md ## 05_UI_Structure` của baseline (REA đã chạy ở Luồng 1 — KHÔNG gọi lại)
+  2. Đọc FE code hiện tại (tailwind/theme) extract màu mới nhất
+  3. Chỉ vẽ CR-3 sau khi đã có 2 nguồn trên — không tự đặt màu/style
+  4. FE khác inventory → dùng FE (mới nhất) + ghi `Cần xác nhận — Q-xxx`
 - (opt-in CR-5) `CR-<id>_screens.html` viewer offline
 
 Gate: V-CR · V-CR-FIGMA · V-CR-HTML.

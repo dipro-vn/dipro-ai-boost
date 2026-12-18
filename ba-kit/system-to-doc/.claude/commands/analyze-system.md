@@ -1,5 +1,5 @@
 ---
-description: Luồng 1 — Khảo sát hệ thống AS-IS. 1 lệnh xuyên suốt, chỉ đọc code (không Playwright, không Figma). Ra 4 output: O1 Overview docx · O2 API xlsx · O3 DB xlsx+ERD · O4 (BUSINESS_FLOW.html + DETAIL_FLOW.html). Feedback 27/11/2026.
+description: Luồng 1 — Khảo sát hệ thống AS-IS. 1 lệnh xuyên suốt, chỉ đọc code (không Playwright, không Figma). Ra 4 output: O1 Overview docx · O2 API xlsx · O3 DB xlsx+ERD · O4 BUSINESS_FLOW.html. Feedback 08/12/2026.
 model: opus
 ---
 
@@ -7,15 +7,17 @@ Hãy là **System Analyst**. Đọc `.claude/agents/system-analyst.md` §3 và c
 
 Đối tượng / gợi ý ban đầu: $ARGUMENTS
 
-> **Quyết định lớn 27/11/2026:**
+> **Quyết định lớn 08/12/2026 (áp lên 27/11):**
 > - **Bỏ hoàn toàn Playwright** — chỉ đọc code
 > - **Bỏ O5, O6, O7, O8** khỏi Luồng 1 — gọn còn 4 output
-> - **O4 không dùng Figma** — thay bằng 2 file HTML template cố định
-> - **Mỗi output là 1 skill** — load song song, mỗi skill có DOR/DOD/self-check
+> - **O4 chỉ còn `BUSINESS_FLOW.html`** — bỏ `DETAIL_FLOW.html` (08/12)
+> - **Inventory `_internal/Inventory.md`** là nguồn duy nhất cho O1–O4 (gộp REA + codegraph + AI tự quét)
+> - **O2/O3 xlsx bỏ cột thừa**, **O1 docx bỏ chương API & Batch**, bảng bên thứ 3 còn 3 cột
+> - **Mỗi output là 1 skill** — có DOR/DOD/self-check
 
 ---
 
-**Luồng 1 — 8 bước:**
+**Luồng 1 — 7 bước:**
 
 0. `ensure-env.py --flow 1` → `version-tool.py context`. Có baseline → hỏi G-R.
 
@@ -23,26 +25,23 @@ Hãy là **System Analyst**. Đọc `.claude/agents/system-analyst.md` §3 và c
 
 2. **S1 scan + Discovery Brief**: `scan-sensitive.py` (exit 3 → DỪNG) → đọc code → `extract-design-tokens.py --code-only` → Brief + Quyết định lớn → `version-tool.py next --create`.
 
-3. **Skill `inventory`** → `_internal/inventory.md` (7 section bắt buộc theo `.claude/skills/inventory/SKILL.md §3`). **Dùng REA MCP** cho section `05_UI_Structure` nếu có. Self-check PASS mới sang bước 4.
+3. **Skill `inventory`** → `_internal/Inventory.md` (7 section bắt buộc theo `.claude/skills/inventory/SKILL.md §3`). **Dùng REA MCP** cho section `05_UI_Structure` nếu có. Self-check PASS mới sang bước 4.
 
 4. **Multi-output — 3 skill (O2 + O3 parallel · O4 sequential):**
-   - **Skill `o2-api-doc`** (parallel) → `02_API/API_Doc_<sys>_ver<N>.xlsx` → gate V-API
-   - **Skill `o3-db-doc`** (parallel) → `03_DB/DB_Doc_<sys>_ver<N>.xlsx + ERD.png` → gate V-DB
-   - **Skill `o4-flows`** (SEQUENTIAL, feedback 02/12/2026) — 4 bước bên trong:
-     1. Phân tích nghiệp vụ → `_internal/business-analysis.md`
-     2. Phân tích chức năng (use-case) → `_internal/function-analysis.md`
-     3. **Self-check văn phong** (`.claude/skills/o4-flows/SKILL.md §4`) — chặn thuật ngữ technical
-     4. Agent build `_internal/o4-flows.json` → chạy `build-o4-html.py` sinh 2 HTML
-     **Script dùng:** `python3 .claude/skills/system-analyst/scripts/build-o4-html.py --flows _internal/o4-flows.json --business-template templates/BusinessFlow.html --detail-template templates/FunctionFLow.html --out-business 04_Flow/BUSINESS_FLOW.html --out-detail 04_Flow/DETAIL_FLOW.html`
+   - **Skill `o2-api-doc`** (parallel) → `02_API/API_Doc_<sys>_ver<N>.xlsx` → gate V-API (00_Index 5 cột, sheet riêng bỏ Summary/Status/Evidence — feedback 08/12)
+   - **Skill `o3-db-doc`** (parallel) → `03_DB/DB_Doc_<sys>_ver<N>.xlsx + ERD.png` → gate V-DB (00_Overview 7 cột, Purpose tự suy luận, các sheet khác bỏ Evidence/Confidence — feedback 08/12)
+   - **Skill `o4-flows` + `flow-file`** (feedback 17/12/2026 — code-derived flow):
+     1. `extract-flows-from-code.py <repo> --api-seed ... --out _internal/flows` → sinh N flow.json (schema HongDT) từ handler code thật
+     2. Self-check: mỗi step có `ref` trỏ code, text không chứa thuật ngữ technical
+     3. Render từng flow qua `.claude/skills/flow-file/scripts/render.py` → `04_Flow/<uc-id>.html`
+     4. `build-business-flow-index.py _internal/flows 04_Flow` → `04_Flow/BUSINESS_FLOW.html` (index page, bảng + cards theo business)
 
-   Mỗi skill tự load template cố định + inventory.md, tự chạy self-check. **FAIL ở bất kỳ skill nào → không chạy O1 cuối.** 2 skill cũ `o4-business-flow` + `o4-detail-flow` đã deprecated — không gọi riêng.
-
-5. **Skill `o1-overview` (chạy CUỐI CÙNG)** — load inventory + output O2/O3/O4 → viết `_internal/business.json` → **[BẮT BUỘC, KHÔNG SKIP]** gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview_<sys>_ver<N>.docx` có **link tương đối**:
+5. **Skill `o1-overview` (chạy CUỐI CÙNG)** — load inventory + output O2/O3/O4 → viết `_internal/business.json` → **[BẮT BUỘC]** gọi skill `archify` vẽ PNG luồng nghiệp vụ → render `Overview_<sys>_ver<N>.docx` có **link tương đối**:
    - `../02_API/API_Doc_<sys>_ver<N>.xlsx`
    - `../03_DB/ERD_<sys>_ver<N>.png`
    - `../04_Flow/BUSINESS_FLOW.html`
-   - `../04_Flow/DETAIL_FLOW.html`
-   → gate V3.
+
+   Docx **BỎ** (feedback 08/12): chương "API & Batch" · dòng Database trong chương 1 · "Màn hình liên quan" trong 2.2 · dòng "Chưa có sơ đồ trên Figma". Bảng bên thứ 3 chỉ 3 cột (Tên · Loại · Mục đích). Văn phong Business — không phải technical. → gate V3.
 
 6. Self-test · `detect-pii.js --scan` · `build-version-index.py` · run-log.
 
@@ -53,7 +52,6 @@ Hãy là **System Analyst**. Đọc `.claude/agents/system-analyst.md` §3 và c
       • outputs/<ver>/02_API/API_Doc_…xlsx
       • outputs/<ver>/03_DB/DB_Doc_…xlsx + ERD_…png
       • outputs/<ver>/04_Flow/BUSINESS_FLOW.html
-      • outputs/<ver>/04_Flow/DETAIL_FLOW.html
 
    💡 Muốn có TÀI LIỆU MÀN HÌNH CHI TIẾT (ảnh thật từ website + đánh số badge + P/Q từng item)?
       → Gọi `/basic-design` sau đây.

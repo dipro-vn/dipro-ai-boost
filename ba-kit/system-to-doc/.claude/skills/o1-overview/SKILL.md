@@ -29,16 +29,16 @@ Bước 1 — Đọc inventory.md → viết _internal/business.json
   business.flows[] = mỗi luồng 1 object:
     { title, actor, screens, steps, flow_image: "<sẽ điền ở bước 2>" }
 
-Bước 2 — [BẮT BUỘC] Gọi skill archify N lần — 1 PNG cho MỖI flow
-  Với mỗi flow in business.flows[]:
-    Input: steps + actors của flow đó
-    Output: PNG → _internal/archify/flow-<slug>.png
+Bước 2 — [BẮT BUỘC, không skip được] Gọi skill archify N+1 lần
+  - 1 ảnh tổng cho chương 1 → _internal/archify/flow-overview.png (truyền qua --flow-image)
+  - Với mỗi flow in business.flows[]: 1 ảnh riêng → _internal/archify/flow-<slug>.png
     Ghi path vào business.flows[i].flow_image
-  ⛔ KHÔNG dùng 1 PNG tổng — phải N ảnh riêng từng luồng
+  ⛔ KHÔNG dùng 1 PNG tổng thay cho N ảnh riêng — render-overview-docx.py tự exit 2 nếu
+     bất kỳ flow nào thiếu flow_image.
 
-Bước 3 — Chạy render-overview-docx.py (KHÔNG còn --flow-image và --figma-links)
-  Input: inventory + business.json + link O2/O3/O4
-  Script tự chèn ảnh dưới mỗi flow heading dựa trên flow_image field
+Bước 3 — Chạy render-overview-docx.py (BẮT BUỘC --flow-image + business.flows[].flow_image)
+  Script tự chèn: ảnh --flow-image vào chương 1 + ảnh flow_image dưới mỗi flow heading.
+  Thiếu ảnh nào → exit 2 với message rõ, KHÔNG render ra docx thiếu ảnh.
   Output: Overview_<sys>_ver<N>.docx
 
 Bước 4 — Gate V3 (verify-overview.py)
@@ -62,7 +62,7 @@ python3 $S/render-overview-docx.py \
     --business $I/business.json \
     --inventory $I/inventory.md \
     --flow-image $I/flow-overview.png \
-    --links "02=../02_API/API_Doc_<sys>_ver<N>.xlsx,03_erd=../03_DB/ERD_…png,04_bf=../04_Flow/BUSINESS_FLOW.html,04_df=../04_Flow/DETAIL_FLOW.html" \
+    --links "02=../02_API/API_Doc_<sys>_ver<N>.xlsx,03_erd=../03_DB/ERD_…png,04_bf=../04_Flow/BUSINESS_FLOW.html" \
     --out $V/01_Overview/Overview_<sys>_ver<N>.docx
 
 # Bước 4: gate
@@ -79,7 +79,6 @@ python3 $S/verify-overview.py $V/01_Overview/Overview_…docx --out $I/gates/v3.
 | O3 DB xlsx | `../03_DB/DB_Doc_<sys>_ver<N>.xlsx` | Cùng cấp |
 | O3 ERD png | `../03_DB/ERD_<sys>_ver<N>.png` | Cùng cấp |
 | O4 BUSINESS_FLOW | `../04_Flow/BUSINESS_FLOW.html` | Cùng cấp |
-| O4 DETAIL_FLOW | `../04_Flow/DETAIL_FLOW.html` | Cùng cấp |
 
 **Lý do relative:** khi gửi khách folder `ver<N>_<DDMMYY>_<slug>/` nguyên block, link vẫn hoạt động.
 

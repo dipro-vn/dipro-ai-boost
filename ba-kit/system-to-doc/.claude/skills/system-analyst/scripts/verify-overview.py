@@ -85,26 +85,26 @@ def main():
     g.check(3, "Chuong 3: 1 bang tong man hinh theo site = inventory",
             [] if t is not None and as_rows(t[1:]) == as_rows(cnt["sites"]) else ["bang man hinh/site lech 02_Screen"])
 
+    # Feedback 08/12/2026: bỏ chương "API & Batch" — check 4 giờ kiểm KHÔNG còn bảng API tổng.
     t = find_table(d.tables, *OV.API_HEAD[:3])
-    if data["07_API"]:
-        g.check(4, "Chuong 4: 1 bang tong API = 07_API",
-                [] if t is not None and as_rows(t[1:]) == as_rows(cnt["api"]) else ["bang tong API lech hoac thieu"])
-    else:
-        g.check(4, "Chuong 4: khong co API thi khong co bang API", ["co bang API"] if t else [])
+    g.check(4, "Chuong 4: KHONG con bang API tong (feedback 08/12 bo chuong API & Batch)",
+            ["con bang API trong docx"] if t else [])
 
-    ch5 = "\n".join(chapter_text(d, "5.")).lower()
+    # Chương 4 giờ là Database (feedback 08/12).
+    ch4 = "\n".join(chapter_text(d, "4.")).lower()
     dbt = find_table(d.tables, "Chỉ số DB")
     if db_mode == "NONE":
-        g.check(5, "db_mode=NONE -> chuong 5 ghi 'Database not available.' va khong co bang DB",
-                ([] if "database not available" in ch5 else ["thieu cau khai bao"]) + (["co bang DB"] if dbt else []))
+        g.check(5, "db_mode=NONE -> chuong Database ghi 'Database not available.' va khong co bang DB",
+                ([] if "database not available" in ch4 else ["thieu cau khai bao"]) + (["co bang DB"] if dbt else []))
     else:
-        g.check(5, "Chuong 5: so bang/cot/quan he = inventory",
+        g.check(5, "Chuong 4 Database: so bang/cot/quan he = inventory",
                 ([] if dbt is not None and as_rows(dbt[1:]) == as_rows(cnt["db"]) else ["bang Chi so DB lech hoac thieu"])
-                + (["chuong 5 ghi khong co DB"] if "database not available" in ch5 else []))
+                + (["chuong Database ghi khong co DB"] if "database not available" in ch4 else []))
 
-    t = find_table(d.tables, "EXT ID", "Mục đích")
+    # Chương 5 giờ là Liên kết bên thứ 3, 3 cột Tên·Loại·Mục đích (feedback 08/12).
+    t = find_table(d.tables, "Tên", "Loại", "Mục đích")
     n_doc = (len(t) - 1) if t else 0
-    g.check(6, "Chuong 6: so lien ket = 09_Integration",
+    g.check(6, "Chuong 5: so lien ket = 09_Integration (3 cot Ten/Loai/Muc dich)",
             [] if n_doc == len(data["09_Integration"]) else ["docx=%d vs xlsx=%d" % (n_doc, len(data["09_Integration"]))])
 
     # 7-10 — chuong 2 nghiep vu (business.json)
@@ -139,18 +139,22 @@ def main():
 
     g.check(13, "Khong con chu cu '%s' (khong phan biet hoa thuong)" % S.LEGACY_WORD, legacy_word_hits(a.docx))
 
+    # Feedback 08/12/2026: bỏ dòng "Chưa có sơ đồ trên Figma" khỏi chương Database; link ERD là relative png trong link block, không còn check.
     links = [tx for _, tx in d.paragraphs if tx.startswith(OV.FIGMA_LINK)]
-    nolink = [tx for _, tx in d.paragraphs if tx.startswith(OV.NO_FIGMA)]
     bad = ["link khong phai Figma: %s" % tx[:80] for tx in links if not OV.FIGMA_RX.search(tx)]
-    if db_mode != "NONE" and not any("ERD" in tx for tx in links) and not nolink:
-        bad.append("chuong 5 khong co link ERD Figma va khong co ghi chu")
-    g.check(14, "Link Figma hop le; ERD co link hoac ghi chu", bad)
+    g.check(14, "Link Figma (neu co) hop le", bad)
 
+    # Feedback 08/12/2026: check 15 BẮT BUỘC ≥ 1 ảnh overview (chương 1) + 1 ảnh / flow (chương 2.2).
     imgs = d.images()[1]
-    if imgs and any(tx.startswith(OV.FLOW_CAPTION) for _, tx in d.paragraphs):
-        g.check(15, "Chuong 1 co hinh luong nghiep vu (Archify)", [])
-    else:
-        g.warn(15, "Chuong 1 co hinh luong nghiep vu (Archify)", "chua co hinh — ve bang Archify, chay lai --flow-image")
+    n_imgs = len(imgs) if isinstance(imgs, list) else int(imgs)
+    n_flows = len(biz.get("flows", []))
+    expected = 1 + n_flows
+    bad = []
+    if n_imgs < expected:
+        bad.append("co %d anh trong docx, can >= %d (1 overview + %d flow)" % (n_imgs, expected, n_flows))
+    if not any(tx.startswith(OV.FLOW_CAPTION) for _, tx in d.paragraphs):
+        bad.append("chuong 1 thieu caption '%s'" % OV.FLOW_CAPTION)
+    g.check(15, "Anh Archify: chuong 1 (overview) + 1 anh/flow o chuong 2.2", bad)
 
     return g.emit(a.out)
 

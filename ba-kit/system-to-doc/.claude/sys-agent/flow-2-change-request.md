@@ -23,33 +23,32 @@
 | Baseline | `version-tool.py context --outputs outputs --flow 2 [--cr-id]` → `latest_baseline` (luôn bản **mới nhất**) | ⛔ DỪNG — đề nghị chạy Luồng 1 (ít nhất phần site/repo liên quan CR) |
 | `_internal/inventory.md` của baseline | file tồn tại (feedback 27/11/2026: đổi từ xlsx → md) | ⛔ DỪNG — baseline hỏng thì impact sai |
 | Bảng đơn giá MD | `.claude/config/md-unit-rates.json` | Vẫn chạy; `status ≠ APPROVED` → Summary ghi rõ **"Ước lượng sơ bộ — chưa được PM/Tech Lead duyệt"** |
-| **URL website hiện tại + FE repo** (BẮT BUỘC cho CR-3, feedback 27/11/2026) | Hỏi user URL + xác nhận FE repo path | ⛔ DỪNG CR-3 — không được tự đặt màu/style |
+| **FE repo path + inventory `05_UI_Structure`** (BẮT BUỘC cho CR-3, feedback 27/11/2026) | Xác nhận FE repo path + đọc `inventory.md ## 05_UI_Structure` của baseline | ⛔ DỪNG CR-3 — không được tự đặt màu/style |
 | Nội dung CR | §1 | Hỏi user |
 
 ### 0b. Điều kiện bắt buộc cho CR-3 màn đề xuất (feedback 27/11/2026)
 
 > **Vấn đề đã xảy ra:** CR-3 cũ tự đặt màu/style → màn đề xuất khác website thật → khách phàn nàn.
 >
-> **Fix:** CR-3 chỉ được vẽ sau khi agent đã có **2 nguồn tham chiếu**:
+> **Fix:** CR-3 chỉ được vẽ sau khi agent đã có **2 nguồn tham chiếu** (REA KHÔNG chạy lại ở Luồng 2 — đã chạy khi tạo inventory ở Luồng 1):
 
 | Nguồn | Cách lấy | Dùng để |
 |---|---|---|
-| **Website hiện tại** (RUNTIME) | `mcp__rea__inspect_web_page` trên URL do user cung cấp — chụp DOM/styles của màn tương tự | Lấy color thật đang dùng · typography · spacing |
-| **FE code** (SOURCE) | Đọc `tailwind.config.ts` / `theme.ts` / CSS variables trong FE repo | Lấy palette gốc do dev định nghĩa |
+| **Inventory `05_UI_Structure`** | Đọc `outputs/<baseline>/_internal/inventory.md ## 05_UI_Structure` (REA đã capture khi chạy Luồng 1) | Color/typography/layout thật của website lúc baseline |
+| **FE code hiện tại** | Đọc `tailwind.config.ts` / `theme.ts` / CSS variables trong FE repo | Palette mới nhất dev định nghĩa (có thể đã đổi sau baseline) |
 
-**Cross-check:** 2 nguồn phải khớp nhau (±1 shade). Khác nhau → ghi `Cần xác nhận — Q-xxx`, dùng giá trị từ RUNTIME (sát với cái khách đang thấy nhất).
+**Cross-check:** 2 nguồn phải khớp nhau (±1 shade). Khác nhau → nghĩa là FE code đã đổi style sau baseline → ghi `Cần xác nhận — Q-xxx`, dùng giá trị từ **FE code** (mới nhất).
 
 **Agent KHÔNG được vẽ CR-3 nếu thiếu 1 trong 2 nguồn.** Thiếu → báo user:
 ```
 ⛔ Chưa thể vẽ CR-3 màn đề xuất.
 Cần có:
-  1. URL website hiện tại (môi trường TEST/staging, không phải production) — để REA đọc UI thật
+  1. Baseline Luồng 1 có section 05_UI_Structure trong inventory.md — kiểm bằng:
+     grep "## 05_UI_Structure" outputs/<baseline>/_internal/inventory.md
   2. Đường dẫn FE repo — để đọc theme/color config
 
-Bạn cung cấp bằng:
-  [A] URL + repo path (tôi sẽ tự chạy REA + đọc code)
-  [B] Chỉ URL, chưa có repo → chỉ dùng được 1 nguồn, sẽ ghi "Cần xác nhận" nhiều hơn
-  [C] Chưa có cả 2 → dừng CR-3, chỉ ra Impact.xlsx và Q&A
+Thiếu (1) → chạy lại /analyze-system để sinh inventory mới có UI Structure.
+Thiếu (2) → hỏi user path FE repo.
 ```
 
 ---

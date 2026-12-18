@@ -15,3 +15,4 @@ inputs/cr/*
 
 # Bo nho preflight cua du an (cau tra loi, URL, ten role) — du lieu khach, KHONG commit
 outputs/_project/
+test_tool/

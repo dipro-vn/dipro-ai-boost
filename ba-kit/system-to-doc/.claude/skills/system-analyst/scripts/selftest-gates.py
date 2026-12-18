@@ -217,9 +217,13 @@ def build_outputs(p):
                "actors": [{"actor": "User", "role": "Nhan vien", "main_usage": "Xem don"}],
                "system_composition": ["Frontend: React (REPO-01)", "Backend: NestJS (REPO-02)"]},
               open(p["nar"], "w", encoding="utf8"), ensure_ascii=False)
+    flow_png = os.path.join(p["root"], "archify", "flow-xem-don-hang.png")
+    os.makedirs(os.path.dirname(flow_png), exist_ok=True)
+    fake_png(flow_png)
     json.dump({"overview": "Nhan vien xem va cap nhat don hang.",
                "flows": [{"title": "Xem don hang", "actor": "Nhan vien", "screens": ["「注文一覧」"],
-                          "steps": ["Dang nhap.", "Mo danh sach don hang."], "evidence": ["EV-0002"]}],
+                          "steps": ["Dang nhap.", "Mo danh sach don hang."],
+                          "flow_image": flow_png, "evidence": ["EV-0002"]}],
                "states": [{"object": "Don hang", "flow": ["Moi", "Da giao"], "question": "Q-001"}]},
               open(p["biz"], "w", encoding="utf8"), ensure_ascii=False)
     gdir = os.path.join(p["root"], "gates")
@@ -231,10 +235,15 @@ def build_outputs(p):
 
 def render_overview(p):
     sh("build-version-index.py", p["ver"])
+    # Feedback 08/12/2026: --flow-image bắt buộc (ảnh overview chương 1 + 1 ảnh/flow đã set trong biz).
+    overview_png = os.path.join(p["root"], "archify", "flow-overview.png")
+    os.makedirs(os.path.dirname(overview_png), exist_ok=True)
+    if not os.path.isfile(overview_png):
+        fake_png(overview_png)
     return sh("render-overview-docx.py", "--inventory", p["inv"], "--narrative", p["nar"],
               "--business", p["biz"], "--index", p["index"],
               "--figma-links", os.path.join(p["ver"], "04_Figma", "figma-links.md"),
-              "--out", p["docx"])
+              "--flow-image", overview_png, "--out", p["docx"])
 
 
 def make_fixture(base):
@@ -512,14 +521,8 @@ def _(p):
     render_overview(p)
 
 
-@case("V3", "Khong co link ERD Figma va khong co ghi chu", 14)
-def _(p):
-    from docx import Document
-    d = Document(p["docx"])
-    for para in d.paragraphs:
-        if para.text.startswith("Sơ đồ trên Figma:") and "ERD" in para.text:
-            para._p.getparent().remove(para._p)
-    d.save(p["docx"])
+# Feedback 08/12/2026: bỏ hoàn toàn dòng Figma ERD trong chương Database → check 14 không còn
+# kỳ vọng link / ghi chú ERD; fixture cũ đã xoá.
 
 
 def run_gates(p):
@@ -976,35 +979,28 @@ def main():
     results += scan_cases(tmp)
     results += legacy_cases(tmp)
     results += preflight_cases(tmp)
-    # Khong co link Figma -> chuong 5 ghi chu "xem anh ERD trong 03_DB" -> V3 van PASS
-    d = os.path.join(tmp, "nolink")
-    shutil.copytree(os.path.join(tmp, "good"), d)
-    pn = paths(d)
-    os.remove(os.path.join(pn["ver"], "04_Figma", "figma-links.md"))
-    render_overview(pn)
+    # Feedback 08/12/2026: bỏ dòng "Chưa có sơ đồ trên Figma — xem ảnh ERD…" khỏi chương Database.
+    # 2 fixture cũ (nolink / figma-links) không còn hợp lệ, đã xoá.
     from docx_read import Docx
-    dx = Docx(pn["docx"])
-    fails = run_gates(pn)["V3"][1]
-    results.append(("V3", "Khong co link Figma -> ghi chu ERD o chuong 5 -> PASS", not fails and
-                    sum(1 for _, t in dx.paragraphs if t.startswith("Chưa có sơ đồ trên Figma")) == 1, "FAIL: %s" % fails))
     gx = Docx(good["docx"])
-    # Chuong 1: co --flow-image -> hinh + chu thich, V3 check 15 khong WARN; khong co -> WARN 15
-    d = os.path.join(tmp, "flowimg")
+    # Feedback 08/12/2026: --flow-image BẮT BUỘC (chương 1 overview) + flow_image/flow BẮT BUỘC.
+    # Thiếu --flow-image → render-overview-docx.py exit 2 (chặn ngay trước render).
+    # Thiếu flow_image → check 15 FAIL. Test: xóa flow_image khỏi business.json → render vẫn chạy
+    # nếu còn --flow-image, nhưng check 15 FAIL vì thiếu ảnh / flow.
+    d = os.path.join(tmp, "noflowimg")
     shutil.copytree(os.path.join(tmp, "good"), d)
     pf = paths(d)
-    png = os.path.join(pf["root"], "archify", "luong.png")
-    fake_png(png)
-    sh("render-overview-docx.py", "--inventory", pf["inv"], "--narrative", pf["nar"], "--business", pf["biz"],
-       "--index", pf["index"], "--flow-image", png, "--out", pf["docx"])
-    rc1, o1 = sh("verify-overview.py", pf["docx"], "--inventory", pf["inv"], "--business", pf["biz"])
-    rc0, o0 = sh("verify-overview.py", good["docx"], "--inventory", good["inv"], "--business", good["biz"])
-    results.append(("V3", "Hinh luong nghiep vu Archify o chuong 1: co -> PASS 15, khong co -> WARN 15",
-                    "| 15 |" in o1 and "| 15 | " in o0 and "WARN" in [l for l in o0.splitlines() if l.startswith("| 15 |")][0]
-                    and "PASS" in [l for l in o1.splitlines() if l.startswith("| 15 |")][0], o1[-200:]))
-    ft = [t for _, t in gx.paragraphs if t.startswith("Sơ đồ trên Figma:") and "figma.com" in t]
-    results.append(("V3", "Co figma-links.md -> 2 link Figma (luong Output 1 · ERD), khong co so do API",
-                    len(ft) == 2 and not any("API" in t for t in ft),
-                    str([t for _, t in gx.paragraphs if "Figma" in t])))
+    biz_data = json.load(open(pf["biz"], encoding="utf8"))
+    for f in biz_data["flows"]:
+        f.pop("flow_image", None)
+    json.dump(biz_data, open(pf["biz"], "w", encoding="utf8"), ensure_ascii=False)
+    rc, _ = sh("render-overview-docx.py", "--inventory", pf["inv"], "--narrative", pf["nar"],
+               "--business", pf["biz"], "--index", pf["index"],
+               "--flow-image", os.path.join(pf["root"], "archify", "flow-overview.png"),
+               "--out", pf["docx"])
+    results.append(("V3", "Thieu flow_image trong business.flows[] -> render exit 2",
+                    rc == 2, "rc=%d (mong doi 2)" % rc))
+    # Feedback 08/12/2026: Figma ERD link đã bỏ — chỉ còn link flow (nếu có).
 
     # 1 — tung ca tiem loi (repo gia nam trong thu muc fixture -> sua Path theo ban copy)
     for i, (gate, name, expect, fn) in enumerate(CASES):

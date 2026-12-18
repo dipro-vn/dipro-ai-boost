@@ -28,13 +28,13 @@ import bd_styles as ST
 
 NA = "—"
 NO_FIELD = S.NEED_CONFIRM + " — chưa xác định từ code"
-INDEX_COLS = ["No", "API ID", "Group", "Kind", "Method", "Path / Schedule", "Summary", "Auth",
-              "Called By Screens", "Related Tables", "Status"]
-BATCH_COLS = ["No", "API ID", "Schedule", "Handler", "Summary", "Related Tables", "Status", "Evidence"]
-REQ_COLS = ["In", "Field", "Type", "Required", "Format / Constraint", "Description", "Evidence"]
-RES_COLS = ["In", "Field or status code", "Type", "Format / Constraint", "Description", "Evidence"]
-BLOCK_LABELS = ["Summary", "Kind", "Auth", "Handler", "Repo", "Called By Screens",
-                "Related Tables", "Status", "Evidence"]
+# Feedback 08/12/2026: 00_Index bỏ Kind/Summary/Auth/Called By Screens/Related Tables/Status;
+#                     sheet riêng bỏ Summary/Called By Screens/Status/Evidence.
+INDEX_COLS = ["No", "API ID", "Group", "Method", "Path / Schedule"]
+BATCH_COLS = ["No", "API ID", "Schedule", "Handler", "Related Tables"]
+REQ_COLS = ["In", "Field", "Type", "Required", "Format / Constraint", "Description"]
+RES_COLS = ["In", "Field or status code", "Type", "Format / Constraint", "Description"]
+BLOCK_LABELS = ["Kind", "Auth", "Handler", "Repo", "Related Tables"]
 BATCH_KINDS = ("BATCH", "QUEUE")
 LINK_FONT = Font(name=ST.FONT, size=10, color="FF0563C1", underline="single")
 SECTION_FILL = "FFFFF2CC"
@@ -164,14 +164,10 @@ def main():
             link(ws.cell(r, NC), "00_Index", "A1", "↑ Index")
             ws.cell(r, NC).font = Font(name=ST.FONT, size=10, color="FFFFFFFF", underline="single", bold=True)
             r += 1
-            vals = {"Summary": v(api.get("Summary")),
-                    "Kind": "%s · %s" % (v(api.get("Kind")), v(api.get("Method"))),
+            vals = {"Kind": "%s · %s" % (v(api.get("Kind")), v(api.get("Method"))),
                     "Auth": v(api.get("Auth")), "Handler": v(api.get("Handler")),
                     "Repo": repo_txt(api.get("Repo")),
-                    "Called By Screens": screens_txt(api.get("Called By Screens"), api.get("Kind")),
-                    "Related Tables": v(api.get("Related Tables")),
-                    "Status": v(api.get("Status")) + (("  ·  Open Q: " + api["Open Q"]) if api.get("Open Q") else ""),
-                    "Evidence": ev_txt(api.get("Evidence"))}
+                    "Related Tables": v(api.get("Related Tables"))}
             labels = list(BLOCK_LABELS) + (["Note"] if api.get("Note") else [])
             vals["Note"] = v(api.get("Note"), NA)
             for lab in labels:
@@ -204,16 +200,15 @@ def main():
                     if direction == "REQUEST":
                         vals_row = [v(f.get("In")), v(f.get("Field")), v(f.get("Type")),
                                     v(f.get("Required")), v(f.get("Format / Constraint"), NA),
-                                    v(f.get("Description")), v(f.get("Evidence"), v(api.get("Evidence")))]
+                                    v(f.get("Description"))]
                     else:
                         vals_row = [v(f.get("In")), v(f.get("Field")), v(f.get("Type"), NA),
-                                    v(f.get("Format / Constraint"), NA), v(f.get("Description")),
-                                    v(f.get("Evidence"), v(api.get("Evidence")))]
+                                    v(f.get("Format / Constraint"), NA), v(f.get("Description"))]
                     for i, val in enumerate(vals_row, start=1):
                         ST.data(ws.cell(r, i, val), size=10, center=(i == 1))
                     r += 1
             r += 1  # dong trong ngan cach block
-        set_widths(ws, [20, 28, 16, 12, 30, 44, 24])
+        set_widths(ws, [20, 28, 16, 12, 30, 44])
 
     # --- 00_Index
     n_batch = sum(1 for x in apis if x.get("Kind") in BATCH_KINDS)
@@ -243,33 +238,31 @@ def main():
     hdr = r + 1
     rows = []
     for i, x in enumerate(apis, start=1):
-        rows.append([i, x["API ID"], v(x.get("Group")), v(x.get("Kind")), v(x.get("Method")),
-                     v(x.get("Path / Schedule")), v(x.get("Summary")), v(x.get("Auth")),
-                     screens_txt(x.get("Called By Screens"), x.get("Kind")), v(x.get("Related Tables")),
-                     v(x.get("Status"))])
-    write_grid(wsi, hdr, INDEX_COLS, rows, center_cols=(1, 4, 5, 11))
+        rows.append([i, x["API ID"], v(x.get("Group")), v(x.get("Method")),
+                     v(x.get("Path / Schedule"))])
+    write_grid(wsi, hdr, INDEX_COLS, rows, center_cols=(1, 4))
     for i, x in enumerate(apis):
         sh, ref = anchor[x["API ID"]]
         link(wsi.cell(hdr + 1 + i, 2), sh, ref)
         link(wsi.cell(hdr + 1 + i, 3), sh, "A1")
-    set_widths(wsi, [12, 12, 16, 10, 9, 34, 44, 18, 28, 22, 11])
-    wsi.column_dimensions["A"].width = 14
+    set_widths(wsi, [12, 14, 20, 12, 60])
+    wsi.column_dimensions["A"].width = 10
 
     # --- Batch
     wsb["A1"] = "BATCH / QUEUE JOBS — %s" % a.system
     wsb["A1"].font = Font(name=ST.FONT, size=13, bold=True, color="FF1F4E78")
     link(wsb["H1"], "00_Index", "A1", "↑ Index")
     batches = [x for x in apis if x.get("Kind") in BATCH_KINDS]
-    brows = [[i, x["API ID"], v(x.get("Path / Schedule")), v(x.get("Handler")), v(x.get("Summary")),
-              v(x.get("Related Tables")), v(x.get("Status")), v(x.get("Evidence"))]
+    brows = [[i, x["API ID"], v(x.get("Path / Schedule")), v(x.get("Handler")),
+              v(x.get("Related Tables"))]
              for i, x in enumerate(batches, start=1)]
     if not brows:
-        brows = [[1, NA, NA, NA, "Khong tim thay batch/queue job trong source", NA, NA, NA]]
-    write_grid(wsb, 3, BATCH_COLS, brows, center_cols=(1, 7))
+        brows = [[1, NA, NA, NA, "Khong tim thay batch/queue job trong source"]]
+    write_grid(wsb, 3, BATCH_COLS, brows, center_cols=(1,))
     for i, x in enumerate(batches):
         sh, ref = anchor[x["API ID"]]
         link(wsb.cell(4 + i, 2), sh, ref)
-    set_widths(wsb, [6, 12, 22, 28, 44, 22, 11, 16])
+    set_widths(wsb, [6, 14, 28, 36, 28])
 
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     wb.save(a.out)
