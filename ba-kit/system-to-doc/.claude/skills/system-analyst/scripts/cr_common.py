@@ -16,8 +16,9 @@ ID_PREFIX = {"SC": "02_Screen", "F": "01_Function", "API": "07_API",
 SITE_RX = re.compile(r"^WEB-\d{2,}$")
 
 # --- nhan hien thi tren sheet Summary (verify + index doc lai theo cac nhan nay) ---
-AXIS_VI = {"System": "Hệ thống", "DB": "Database", "Business": "Nghiệp vụ",
-           "Screen": "Màn hình", "ThirdParty": "Bên thứ 3", "Mockup": "Thiết kế giao diện"}
+# Feedback 22/12/2026: tiếng Việt khách hiểu, không dùng "Database/Bên thứ 3" raw
+AXIS_VI = {"System": "Chức năng xử lý", "DB": "Cơ sở dữ liệu", "Business": "Quy tắc nghiệp vụ",
+           "Screen": "Màn hình", "ThirdParty": "Kết nối bên ngoài", "Mockup": "Thành phần giao diện"}
 L_CR = "Change Request"
 L_TITLE = "Tiêu đề"
 L_BASELINE = "Baseline"

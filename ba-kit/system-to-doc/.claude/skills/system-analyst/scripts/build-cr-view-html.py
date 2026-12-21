@@ -64,6 +64,7 @@ def build_flow_svg(flow_data, tokens):
         y = actor_y.get(step["lane"], TOP) + (LANE_H - BOX_H) / 2
         badge = step.get("badge", "")
         badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, tokens["color"]["primary"])
+        badge_label_vi = {"NEW": "Mới", "UPD": "Cập nhật", "DEL": "Bỏ"}.get(badge, badge)
         parts.append(f'<rect x="{x}" y="{y}" width="{BOX_W}" height="{BOX_H}" rx="6" fill="{tokens["color"]["bg"]}" stroke="{badge_color if badge else tokens["color"]["primary"]}" stroke-width="2" />')
         # Wrap text to 2 lines
         text_lines = wrap_text(step["text"], 28)
@@ -71,7 +72,7 @@ def build_flow_svg(flow_data, tokens):
             parts.append(f'<text x="{x + BOX_W/2}" y="{y + 22 + li*16}" text-anchor="middle" fill="{tokens["color"]["text"]}" font-size="12">{esc(line)}</text>')
         if badge:
             parts.append(f'<rect x="{x + BOX_W - 50}" y="{y - 10}" width="46" height="20" rx="10" fill="{badge_color}" />')
-            parts.append(f'<text x="{x + BOX_W - 27}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{esc(badge)}</text>')
+            parts.append(f'<text x="{x + BOX_W - 27}" y="{y + 4}" text-anchor="middle" fill="white" font-size="10" font-weight="700">{esc(badge_label_vi)}</text>')
         # Number badge
         parts.append(f'<circle cx="{x}" cy="{y}" r="12" fill="{tokens["color"]["primary"]}" />')
         parts.append(f'<text x="{x}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{i+1}</text>')
@@ -116,70 +117,150 @@ def wrap_text(text, max_chars):
     return lines or [""]
 
 
+def layer_layout(nodes, edges):
+    """Topological layer layout: xếp node theo layer từ root (BFS).
+    Root = node không có incoming edge. Mỗi layer = 1 column trái→phải.
+    Trong column, xếp node theo thứ tự xuất hiện (giữ gọn, giảm crossing cơ bản).
+    """
+    node_ids = {n["id"] for n in nodes}
+    incoming = {nid: [] for nid in node_ids}
+    outgoing = {nid: [] for nid in node_ids}
+    for e in edges:
+        if e["from"] in node_ids and e["to"] in node_ids:
+            incoming[e["to"]].append(e["from"])
+            outgoing[e["from"]].append(e["to"])
+
+    roots = [nid for nid in node_ids if not incoming[nid]]
+    if not roots:
+        # Cycle detected — pick first node as root
+        roots = [nodes[0]["id"]]
+
+    # BFS assign layer
+    layer = {}
+    queue = [(nid, 0) for nid in roots]
+    while queue:
+        nid, lvl = queue.pop(0)
+        if nid in layer:
+            layer[nid] = max(layer[nid], lvl)
+        else:
+            layer[nid] = lvl
+        for nxt in outgoing[nid]:
+            if nxt not in layer or layer[nxt] < lvl + 1:
+                queue.append((nxt, lvl + 1))
+
+    # Node không reachable → layer cuối
+    max_lvl = max(layer.values(), default=0)
+    for nid in node_ids:
+        layer.setdefault(nid, max_lvl + 1)
+
+    # Group by layer, preserve input order within layer
+    layers = defaultdict(list)
+    for n in nodes:
+        layers[layer[n["id"]]].append(n["id"])
+    return dict(layers), max(layer.values()) + 1
+
+
 def build_screen_flow_svg(data, tokens):
-    """Tab 2: nodes + arrows SVG."""
+    """Tab 2: nodes + arrows SVG. Layout trái→phải theo layer để không chồng chéo."""
     nodes = data.get("nodes", [])
     edges = data.get("edges", [])
     if not nodes:
-        return '<p class="muted">Chưa có dữ liệu screen flow.</p>'
+        return '<p class="muted">Chưa có dữ liệu điều hướng màn hình.</p>'
 
-    # Simple grid layout: 3 cột
-    COLS = 3
     NODE_W = 220
     NODE_H = 80
-    GAP_X = 70
-    GAP_Y = 60
-    LEFT = 20
-    TOP = 20
+    GAP_X = 90
+    GAP_Y = 50
+    LEFT = 30
+    TOP = 40
+
+    layers, n_layers = layer_layout(nodes, edges)
+    max_rows = max((len(v) for v in layers.values()), default=1)
 
     pos = {}
-    for i, n in enumerate(nodes):
-        col = i % COLS
-        row = i // COLS
-        pos[n["id"]] = (LEFT + col * (NODE_W + GAP_X), TOP + row * (NODE_H + GAP_Y))
+    for lvl in range(n_layers):
+        ids = layers.get(lvl, [])
+        x = LEFT + lvl * (NODE_W + GAP_X)
+        # Căn giữa theo chiều dọc
+        total_h_lvl = len(ids) * NODE_H + (len(ids) - 1) * GAP_Y
+        canvas_h = max_rows * NODE_H + (max_rows - 1) * GAP_Y
+        offset_y = TOP + (canvas_h - total_h_lvl) / 2
+        for i, nid in enumerate(ids):
+            pos[nid] = (x, offset_y + i * (NODE_H + GAP_Y))
 
-    total_w = LEFT + COLS * (NODE_W + GAP_X) + 20
-    total_h = TOP + ((len(nodes) + COLS - 1) // COLS) * (NODE_H + GAP_Y) + 20
+    total_w = LEFT + n_layers * (NODE_W + GAP_X) + 20
+    total_h = TOP + max_rows * (NODE_H + GAP_Y) + 20
 
     parts = [f'<svg viewBox="0 0 {total_w} {total_h}" xmlns="http://www.w3.org/2000/svg" class="flow-svg">']
     parts.append(f'<defs><marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="{tokens["color"]["primary"]}" /></marker></defs>')
 
-    # Edges first (behind nodes)
+    nmap = {n["id"]: n for n in nodes}
+
+    # Edges first — right side của node trước → left side của node sau
     for e in edges:
         p1 = pos.get(e["from"])
         p2 = pos.get(e["to"])
         if not p1 or not p2:
             continue
-        x1, y1 = p1[0] + NODE_W/2, p1[1] + NODE_H
-        x2, y2 = p2[0] + NODE_W/2, p2[1]
-        mid_y = (y1 + y2) / 2
-        parts.append(f'<path d="M{x1},{y1} L{x1},{mid_y} L{x2},{mid_y} L{x2},{y2}" stroke="{tokens["color"]["primary"]}" stroke-width="1.5" fill="none" marker-end="url(#arr2)" />')
+        # Right edge của source → left edge của target
+        x1, y1 = p1[0] + NODE_W, p1[1] + NODE_H / 2
+        x2, y2 = p2[0], p2[1] + NODE_H / 2
+        # Smooth curve ngang
+        if abs(y1 - y2) < 5:  # cùng hàng
+            d = f"M{x1},{y1} L{x2 - 6},{y2}"
+        else:
+            mid_x = (x1 + x2) / 2
+            d = f"M{x1},{y1} C{mid_x},{y1} {mid_x},{y2} {x2 - 6},{y2}"
+        parts.append(f'<path d="{d}" stroke="{tokens["color"]["primary"]}" stroke-width="1.5" fill="none" marker-end="url(#arr2)" opacity="0.7" />')
         if e.get("label"):
-            parts.append(f'<text x="{(x1+x2)/2}" y="{mid_y - 5}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="11">{esc(e["label"])}</text>')
+            lx = (x1 + x2) / 2
+            ly = (y1 + y2) / 2 - 6
+            label = esc(e["label"])[:28]
+            # Background rect for readability
+            parts.append(f'<rect x="{lx - len(label)*3.5}" y="{ly - 10}" width="{len(label)*7}" height="14" fill="{tokens["color"]["bg"]}" opacity="0.9" />')
+            parts.append(f'<text x="{lx}" y="{ly}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="11">{label}</text>')
+
+    # Type label VI
+    TYPE_LABEL = {"screen": "màn hình", "decision": "quyết định", "popup": "cửa sổ pop-up",
+                  "api": "chức năng server", "screen_new": "màn mới"}
 
     # Nodes
     for n in nodes:
         x, y = pos[n["id"]]
         badge = n.get("badge", "")
         badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, "")
+        badge_label = {"NEW": "Mới", "UPD": "Cập nhật", "DEL": "Bỏ"}.get(badge, "")
         node_type = n.get("type", "screen")
-        type_fills = {"screen": tokens["color"]["bg"], "decision": tokens["color"]["warning"] + "30",
-                      "popup": tokens["color"]["error"] + "20", "api": tokens["color"]["accent"] + "20"}
-        fill = type_fills.get(node_type, tokens["color"]["bg"])
-        stroke = badge_color if badge_color else tokens["color"]["primary"]
+
+        # Colors theo type (nhưng dùng theme tokens)
         if node_type == "decision":
-            # diamond
+            fill = "#fef3c7"
+            stroke = "#d97706"
+        elif node_type == "popup":
+            fill = "#fee2e2"
+            stroke = "#dc2626"
+        elif node_type == "api":
+            fill = "#ddf4ff"
+            stroke = "#0ea5e9"
+        else:
+            fill = tokens["color"]["bg_alt"]
+            stroke = tokens["color"]["primary"]
+
+        if badge_color:
+            stroke = badge_color
+
+        if node_type == "decision":
             cx, cy = x + NODE_W/2, y + NODE_H/2
             parts.append(f'<polygon points="{cx},{y} {x + NODE_W},{cy} {cx},{y + NODE_H} {x},{cy}" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
         else:
-            parts.append(f'<rect x="{x}" y="{y}" width="{NODE_W}" height="{NODE_H}" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
-        # Label wrap
+            parts.append(f'<rect x="{x}" y="{y}" width="{NODE_W}" height="{NODE_H}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
+
         for li, line in enumerate(wrap_text(n.get("label", ""), 28)[:3]):
-            parts.append(f'<text x="{x + NODE_W/2}" y="{y + 26 + li*16}" text-anchor="middle" fill="{tokens["color"]["text"]}" font-size="12">{esc(line)}</text>')
-        parts.append(f'<text x="{x + NODE_W/2}" y="{y + NODE_H - 10}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="10" font-style="italic">{node_type}</text>')
+            parts.append(f'<text x="{x + NODE_W/2}" y="{y + 26 + li*16}" text-anchor="middle" fill="{tokens["color"]["text"]}" font-size="12" font-weight="500">{esc(line)}</text>')
+        parts.append(f'<text x="{x + NODE_W/2}" y="{y + NODE_H - 10}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="10" font-style="italic">{TYPE_LABEL.get(node_type, node_type)}</text>')
         if badge:
-            parts.append(f'<rect x="{x + NODE_W - 50}" y="{y - 10}" width="46" height="20" rx="10" fill="{badge_color}" />')
-            parts.append(f'<text x="{x + NODE_W - 27}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{esc(badge)}</text>')
+            parts.append(f'<rect x="{x + NODE_W - 70}" y="{y - 10}" width="64" height="20" rx="10" fill="{badge_color}" />')
+            parts.append(f'<text x="{x + NODE_W - 38}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{badge_label}</text>')
 
     parts.append('</svg>')
     return "<h2>Điều hướng giữa các màn</h2>" + "".join(parts)
@@ -195,44 +276,49 @@ def build_change_table(cr_json, tokens):
         ct = imp.get("change_type", "UPD")
         stats[axis][ct] += 1
 
-    AXES = ["Screen", "System", "Database", "Business", "ThirdParty", "Mockup"]
-    CHANGE_TYPES = ["NEW", "UPD", "DEL", "IMPACT"]
+    # Feedback 22/12/2026: tên trục tiếng Việt, bỏ NEW/UPD/DEL/IMPACT, dùng từ khách hiểu
+    AXES = [("Screen", "Màn hình"), ("System", "Chức năng xử lý"),
+            ("Database", "Cơ sở dữ liệu"), ("Business", "Quy tắc nghiệp vụ"),
+            ("ThirdParty", "Kết nối bên ngoài"), ("Mockup", "Thành phần giao diện")]
+    CHANGE_TYPES = [("NEW", "Thêm mới"), ("UPD", "Cập nhật"),
+                    ("DEL", "Bỏ"), ("IMPACT", "Ảnh hưởng gián tiếp")]
 
     rows = ""
-    for axis in AXES:
-        s = stats[axis]
+    for axis_key, axis_vi in AXES:
+        s = stats[axis_key]
         total = sum(s.values())
         row_cls = "warn" if total == 0 else ""
-        rows += f'<tr class="{row_cls}"><td><b>{esc(axis)}</b></td>'
-        for ct in CHANGE_TYPES:
-            v = s.get(ct, 0)
-            cls = ct.lower() if v > 0 else "zero"
+        rows += f'<tr class="{row_cls}"><td><b>{esc(axis_vi)}</b></td>'
+        for ct_key, _ct_vi in CHANGE_TYPES:
+            v = s.get(ct_key, 0)
+            cls = ct_key.lower() if v > 0 else "zero"
             rows += f'<td class="num {cls}">{v or "—"}</td>'
         rows += f'<td class="num total">{total}</td></tr>'
 
-    # Grand total
-    total_new = sum(stats[a].get("NEW", 0) for a in AXES)
-    total_upd = sum(stats[a].get("UPD", 0) for a in AXES)
-    total_del = sum(stats[a].get("DEL", 0) for a in AXES)
-    total_impact = sum(stats[a].get("IMPACT", 0) for a in AXES)
+    total_new = sum(stats[a[0]].get("NEW", 0) for a in AXES)
+    total_upd = sum(stats[a[0]].get("UPD", 0) for a in AXES)
+    total_del = sum(stats[a[0]].get("DEL", 0) for a in AXES)
+    total_impact = sum(stats[a[0]].get("IMPACT", 0) for a in AXES)
     grand = total_new + total_upd + total_del + total_impact
     rows += f'<tr class="grand"><td><b>Tổng</b></td><td class="num new">{total_new}</td><td class="num upd">{total_upd}</td><td class="num del">{total_del}</td><td class="num impact">{total_impact}</td><td class="num total">{grand}</td></tr>'
 
-    # Justification summary
+    # Feedback 22/12/2026: Vì sao đây là Change Request — chỉ 2 cột
+    # (Yêu cầu + Vì sao cần). Bỏ Baseline + Tiêu chí (quá kỹ thuật cho khách).
     just_html = ""
     if cr_json.get("justification"):
-        just_html = '<h3 style="margin-top:28px">Vì sao đây là Change Request</h3><table class="just-tbl"><thead><tr><th>Yêu cầu</th><th>Baseline</th><th>Tiêu chí</th><th>Vì sao</th></tr></thead><tbody>'
+        just_html = '<h3 style="margin-top:28px">Vì sao đây là yêu cầu thay đổi</h3>'
+        just_html += '<table class="just-tbl"><thead><tr><th>Yêu cầu</th><th>Vì sao cần</th></tr></thead><tbody>'
         for j in cr_json["justification"]:
-            just_html += f'<tr><td>{esc(j.get("request",""))}</td><td><code>{esc(j.get("baseline_ref",""))}</code><br/><small>{esc(j.get("baseline_quote",""))}</small></td><td>{esc(j.get("criteria",""))}</td><td>{esc(j.get("why",""))}</td></tr>'
+            just_html += f'<tr><td><b>{esc(j.get("request",""))}</b></td><td>{esc(j.get("why",""))}</td></tr>'
         just_html += '</tbody></table>'
 
     return f'''
 <h2>Thống kê thay đổi</h2>
 <table class="change-tbl">
-<thead><tr><th>Trục</th><th>NEW</th><th>UPD</th><th>DEL</th><th>IMPACT</th><th>Tổng</th></tr></thead>
+<thead><tr><th>Loại thay đổi</th><th>Thêm mới</th><th>Cập nhật</th><th>Bỏ</th><th>Ảnh hưởng<br>gián tiếp</th><th>Tổng</th></tr></thead>
 <tbody>{rows}</tbody>
 </table>
-<p class="muted">Dữ liệu tự tổng hợp từ <code>cr.json.impacts[]</code> ({len(impacts)} hạng mục). Chi tiết từng hạng mục xem Impact.xlsx.</p>
+<p class="muted">Số liệu tự tổng hợp từ bảng phân tích ảnh hưởng. Chi tiết từng hạng mục xem file Impact.</p>
 {just_html}
 '''
 
@@ -243,14 +329,16 @@ def build_proposals_html(proposals, tokens):
         return '<p class="muted">Chưa có màn đề xuất.</p>'
 
     parts = []
+    BADGE_LABEL_VI = {"NEW": "Mới", "UPD": "Cập nhật", "DEL": "Bỏ"}
     for p in proposals:
         badge = p.get("badge", "NEW")
         badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, "#6b7280")
+        badge_label_vi = BADGE_LABEL_VI.get(badge, badge)
 
-        # Items table
+        # Items table — feedback 22/12: tiêu đề cột tiếng Việt
         items_html = ""
         if p.get("items"):
-            items_html = '<h4>Items trên màn</h4><table class="items-tbl"><thead><tr><th>No</th><th>Label</th><th>Type</th><th>Rule</th><th>Note</th></tr></thead><tbody>'
+            items_html = '<h4>Các mục trên màn hình</h4><table class="items-tbl"><thead><tr><th>Số thứ tự</th><th>Mục</th><th>Loại</th><th>Quy tắc</th><th>Ghi chú</th></tr></thead><tbody>'
             for it in p["items"]:
                 items_html += f'<tr><td>{it.get("no","")}</td><td><b>{esc(it.get("label",""))}</b></td><td>{esc(it.get("type",""))}</td><td>{esc(it.get("rule",""))}</td><td>{esc(it.get("note",""))}</td></tr>'
             items_html += '</tbody></table>'
@@ -258,28 +346,28 @@ def build_proposals_html(proposals, tokens):
         # Errors
         err_html = ""
         if p.get("errors"):
-            err_html = '<h4>Nhánh lỗi</h4><table class="errors-tbl"><thead><tr><th>No</th><th>Trigger</th><th>UI hiển thị</th></tr></thead><tbody>'
+            err_html = '<h4>Các trường hợp lỗi</h4><table class="errors-tbl"><thead><tr><th>#</th><th>Khi nào xảy ra</th><th>Giao diện báo lỗi</th></tr></thead><tbody>'
             for e in p["errors"]:
                 err_html += f'<tr><td>{e.get("no","")}</td><td>{esc(e.get("trigger",""))}</td><td>{esc(e.get("ui",""))}</td></tr>'
             err_html += '</tbody></table>'
 
-        # Business
+        # Business — văn phong khách Nhật đọc được
         biz_html = ""
         if p.get("business"):
             b = p["business"]
-            biz_html = f'<h4>Nghiệp vụ</h4><p><b>Mục đích:</b> {esc(b.get("purpose",""))}</p><p><b>Happy case:</b> {esc(b.get("happy_case",""))}</p>'
+            biz_html = f'<h4>Mô tả nghiệp vụ</h4><p><b>Mục đích:</b> {esc(b.get("purpose",""))}</p><p><b>Luồng thường (happy case):</b> {esc(b.get("happy_case",""))}</p>'
 
         parts.append(f'''
 <section class="proposal">
   <div class="proposal-header">
     <h3>{esc(p.get("title","?"))}</h3>
-    <span class="chip-badge" style="background:{badge_color}">{esc(badge)}</span>
+    <span class="chip-badge" style="background:{badge_color}">{esc(badge_label_vi)}</span>
     <code class="baseline-ref">{esc(p.get("baseline_ref","—"))}</code>
   </div>
   <div class="proposal-body">
     <div class="mockup-wrap">
       <div class="mockup-frame">{p.get("mockup_html","<em>(Chưa có mockup)</em>")}</div>
-      <p class="muted" style="text-align:center;font-size:11px">↑ Mockup đề xuất (HTML + tokens từ FE code)</p>
+      <p class="muted" style="text-align:center;font-size:11px">Màn hình đề xuất</p>
     </div>
     <div class="panel-wrap">
       {items_html}
@@ -297,16 +385,34 @@ def main():
     ap.add_argument("--cr-view", required=True)
     ap.add_argument("--cr-json", required=True)
     ap.add_argument("--tokens")
+    ap.add_argument("--components",
+                    help="JSON từ scan-fe-components.py — inject component_css cho mockup")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
     view = json.loads(Path(a.cr_view).read_text(encoding="utf-8"))
     cr = json.loads(Path(a.cr_json).read_text(encoding="utf-8"))
 
-    # Tokens: ưu tiên --tokens, fallback view.tokens, fallback defaults
+    # Component CSS (real từ FE) — override generic
+    components_css = ""
+    components_info = None
+    if a.components and Path(a.components).is_file():
+        comp = json.loads(Path(a.components).read_text(encoding="utf-8"))
+        components_css = comp.get("component_css", "")
+        components_info = comp
+
+    # Tokens: ưu tiên components > --tokens > view.tokens > defaults
     tokens = view.get("tokens", {})
     if a.tokens and Path(a.tokens).is_file():
         tokens = json.loads(Path(a.tokens).read_text(encoding="utf-8"))
+    # Nếu có components, override primary từ đó (đã scan thực tế)
+    if components_info:
+        tokens.setdefault("color", {})
+        tokens["color"]["primary"] = components_info.get("primary", tokens["color"].get("primary", "#006DC6"))
+        tokens["color"]["text"] = components_info.get("text", tokens["color"].get("text", "#242424"))
+        tokens["color"]["bg"] = components_info.get("bg", tokens["color"].get("bg", "#ffffff"))
+        tokens["color"]["success"] = components_info.get("green", tokens["color"].get("success", "#00a63c"))
+        tokens["color"]["error"] = components_info.get("red", tokens["color"].get("error", "#dc2626"))
     # Fill missing with sensible defaults
     DEFAULTS = {
         "color": {"primary": "#006DC6", "primary_hover": "#0055a3", "text": "#242424",
@@ -440,18 +546,20 @@ try { const s = localStorage.getItem('cr-view-tab'); if (s) show(s); } catch(e) 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(meta.get('cr_id','CR'))} — {esc(meta.get('cr_title','View'))}</title>
-<style>{CSS}</style>
+<title>{esc(meta.get('cr_title','Yêu cầu thay đổi'))}</title>
+<style>{CSS}
+{components_css}
+</style>
 </head>
 <body>
 <header>
-  <h1>{esc(meta.get('cr_id','CR'))} — {esc(meta.get('cr_title','Change Request View'))}</h1>
-  <div class="meta-bar">Baseline: <code>{esc(meta.get('baseline_version','?'))}</code> · Nguồn tokens: {esc(meta.get('tokens_source','default'))}</div>
+  <h1>Yêu cầu thay đổi: {esc(meta.get('cr_title','?'))}</h1>
+  <div class="meta-bar">Dựa trên hệ thống hiện tại: <code>{esc(meta.get('baseline_version','?'))}</code></div>
   <div class="tabs-bar">
-    <button class="tab on" data-pane="flow">① Flow (CR-1)</button>
-    <button class="tab" data-pane="screen_flow">② Điều hướng màn (CR-2)</button>
-    <button class="tab" data-pane="change">③ Change Table</button>
-    <button class="tab" data-pane="proposals">④ Màn đề xuất (CR-3)</button>
+    <button class="tab on" data-pane="flow">① Luồng nghiệp vụ</button>
+    <button class="tab" data-pane="screen_flow">② Điều hướng màn hình</button>
+    <button class="tab" data-pane="change">③ Thống kê thay đổi</button>
+    <button class="tab" data-pane="proposals">④ Màn hình đề xuất</button>
   </div>
 </header>
 <main>

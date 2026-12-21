@@ -380,10 +380,18 @@ def build_estimation(ws, cr, rates, rates_meta, est):
                 note.append("Xung đột %s: %s" % (imp["conflict"], C.txt(imp["conflict_detail"])))
             if C.txt(imp.get("md_note")):
                 note.append(C.txt(imp["md_note"]))
-            vals = {2: imp["id"], 3: "%s (%s)" % (C.AXIS_VI.get(imp["axis"], imp["axis"]), imp["change_type"]),
-                    4: C.txt(imp.get("baseline_ref")) or "—", 5: imp.get("item"), 6: imp.get("change"),
+            # Feedback 22/12/2026: cột C dùng tiếng Việt khách đọc, bỏ (NEW/UPD)
+            CT_VI = {"NEW": "Thêm mới", "UPD": "Cập nhật", "DEL": "Bỏ", "IMPACT": "Ảnh hưởng gián tiếp"}
+            axis_vi = C.AXIS_VI.get(imp["axis"], imp["axis"])
+            ct_vi = CT_VI.get(imp["change_type"], imp["change_type"])
+            # Cột D (baseline_ref): bỏ mã nội bộ SC-/API- — chỉ hiện nếu là tên bảng DB (hiểu được)
+            ref = C.txt(imp.get("baseline_ref")) or "—"
+            if ref.startswith(("SC-", "API-", "IMP-", "CR-", "EV-", "ROLE-")):
+                ref = "—"
+            vals = {2: imp["id"], 3: "%s — %s" % (axis_vi, ct_vi),
+                    4: ref, 5: imp.get("item"), 6: imp.get("change"),
                     7: "\n".join(note) or None,
-                    8: "Phát triển mới" if imp["change_type"] == "NEW" else "Tái sử dụng ",
+                    8: "Làm mới" if imp["change_type"] == "NEW" else "Dùng lại có điều chỉnh",
                     9: None, 10: bool(imp.get("option")), 13: md,
                     11: "=M%d*%s" % (r, rk), 12: "=M%d*%s" % (r, rl), 14: "=M%d*%s" % (r, rn),
                     15: "=SUM(K%d:N%d)*%s" % (r, r, ro), 16: "=SUM(K%d:O%d)" % (r, r),

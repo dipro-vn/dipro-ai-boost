@@ -153,7 +153,8 @@ CR_NOT_CR_LABEL = ["BUG", "QUESTION"]
 CR_SHEET_SUMMARY = "Summary"
 CR_SHEET_ESTIMATION = "Estimation"
 CR_SHEET_QA = "Q&A"
-CR_AXIS_SHEETS = [("Screen", ["Screen"]), ("API", ["System"]), ("Database", ["DB"]), ("Figma", ["Mockup"])]
+# Feedback 22/12/2026: đổi sheet "Figma" → "Giao diện" — không còn vẽ Figma, dùng CR_View.html
+CR_AXIS_SHEETS = [("Screen", ["Screen"]), ("API", ["System"]), ("Database", ["DB"]), ("Giao diện", ["Mockup"])]
 CR_SHEETS = [CR_SHEET_SUMMARY, CR_SHEET_ESTIMATION] + [s for s, _ in CR_AXIS_SHEETS] + [CR_SHEET_QA]
 CR_ESTIMATION_ONLY_AXES = ["Business", "ThirdParty"]
 ESTIMATION_TEMPLATE_PATH = "templates/template_estimation.xlsx"
