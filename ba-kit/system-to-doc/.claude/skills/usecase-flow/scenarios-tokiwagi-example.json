@@ -1,0 +1,233 @@
+{
+  "project": "tokiwagi",
+  "actors": [
+    {"id": "guest",    "label_vi": "Khách đi tham quan",   "label_ja": "観光客"},
+    {"id": "staff",    "label_vi": "Nhân viên quầy",       "label_ja": "受付スタッフ"},
+    {"id": "tenant",   "label_vi": "Quản trị cơ sở",       "label_ja": "施設管理者"},
+    {"id": "center",   "label_vi": "Quản trị trung tâm",   "label_ja": "中央管理者"},
+    {"id": "system",   "label_vi": "Hệ thống",             "label_ja": "システム"},
+    {"id": "external", "label_vi": "Dịch vụ ngoài",        "label_ja": "外部サービス"}
+  ],
+  "scenarios": [
+    {
+      "id": "SC-A-dang-ky",
+      "title_vi": "Đăng ký tài khoản mới",
+      "title_ja": "新規アカウント登録",
+      "business_group": "A - Onboarding",
+      "main_actor": "guest",
+      "participants": ["guest", "system", "external"],
+      "messages": [
+        {"from": "guest", "to": "system", "label_vi": "Nhập form đăng ký (email, mật khẩu)", "label_ja": "登録フォーム送信",
+         "ref": "src/pages/api/auth/signup.ts#L30"},
+        {"from": "system", "to": "system", "label_vi": "Validate + tạo tài khoản ở trạng thái 'chưa xác thực'", "label_ja": "検証後にアカウント作成",
+         "ref": "src/pages/api/auth/signup.ts#L50"},
+        {"from": "system", "to": "external", "label_vi": "Gửi email xác thực qua AWS SES", "label_ja": "確認メール送信 (SES)",
+         "ref": "src/pages/api/auth/signup.ts#L85"},
+        {"from": "external", "to": "guest", "label_vi": "Khách nhận email có link verify", "label_ja": "確認メール受信", "variant": "return"},
+        {"from": "guest", "to": "system", "label_vi": "Khách bấm link verify trong email", "label_ja": "確認リンクをクリック",
+         "ref": "src/pages/api/auth/verify/[token].ts#L1"},
+        {"from": "system", "to": "guest", "label_vi": "Kích hoạt TK + đưa về trang chủ đã đăng nhập", "label_ja": "有効化 → ホームへ", "variant": "return"}
+      ],
+      "exceptions": [
+        {"at_message": 1, "kind": "duplicate",
+         "trigger_vi": "Email đã tồn tại", "trigger_ja": "メール重複",
+         "handler_vi": "Hệ thống báo 'Email đã có tài khoản' + gợi ý đăng nhập / quên mật khẩu",
+         "ref": "src/pages/api/auth/signup.ts#L60"},
+        {"at_message": 4, "kind": "timeout",
+         "trigger_vi": "Link verify quá hạn (24 giờ)", "trigger_ja": "リンク期限切れ",
+         "handler_vi": "Hệ thống báo 'Link hết hạn' + nút gửi lại email",
+         "ref": "src/pages/api/auth/resend-verification-email.ts#L1"}
+      ]
+    },
+    {
+      "id": "SC-B-dat-ve-end-to-end",
+      "title_vi": "Đặt vé + Thanh toán + Vào cổng",
+      "title_ja": "予約・決済・入場",
+      "business_group": "B - Đặt vé",
+      "main_actor": "guest",
+      "participants": ["guest", "system", "external", "staff"],
+      "messages": [
+        {"from": "guest", "to": "system", "label_vi": "Tìm cơ sở, chọn loại vé và khung giờ", "label_ja": "施設検索・券種選択",
+         "ref": "src/pages/api/bookings/index.ts#L1"},
+        {"from": "system", "to": "system", "label_vi": "Tạo đơn ở trạng thái 'chờ thanh toán'", "label_ja": "仮予約作成",
+         "ref": "src/pages/api/bookings/index.ts#L42"},
+        {"from": "system", "to": "external", "label_vi": "Chuyển khách sang cổng GMO + lưu transaction_id", "label_ja": "GMO決済へリダイレクト",
+         "ref": "src/pages/api/gmo/callback.ts#L1"},
+        {"from": "guest", "to": "external", "label_vi": "Khách nhập thẻ + xác thực 3-D Secure", "label_ja": "カード入力 + 3-D Secure"},
+        {"from": "external", "to": "system", "label_vi": "GMO callback kết quả thanh toán thành công", "label_ja": "GMO成功通知", "variant": "return",
+         "ref": "src/pages/api/gmo/callback.ts#L40"},
+        {"from": "system", "to": "external", "label_vi": "Gửi email xác nhận + vé mã vạch qua AWS SES", "label_ja": "確認メール送信"},
+        {"from": "external", "to": "guest", "label_vi": "Khách nhận email có mã vạch vé", "label_ja": "電子チケット受信", "variant": "return"},
+        {"from": "guest", "to": "staff", "label_vi": "Khách tới cơ sở, đưa mã vé cho nhân viên", "label_ja": "来場・チケット提示"},
+        {"from": "staff", "to": "system", "label_vi": "Nhân viên quét mã vé", "label_ja": "チケットスキャン",
+         "ref": "src/pages/api/admin/bookings/scan.ts#L1"},
+        {"from": "system", "to": "staff", "label_vi": "Xác nhận vé hợp lệ, ghi log check-in", "label_ja": "検証OK + ログ記録", "variant": "return"},
+        {"from": "staff", "to": "guest", "label_vi": "Nhân viên cho khách qua cổng", "label_ja": "入場許可"}
+      ],
+      "exceptions": [
+        {"at_message": 2, "kind": "data",
+         "trigger_vi": "Khung giờ hết chỗ ngay trước xác nhận",
+         "handler_vi": "Hệ thống báo 'Khung giờ vừa hết chỗ' + quay về chọn lại"},
+        {"at_message": 3, "kind": "external",
+         "trigger_vi": "Thẻ bị từ chối",
+         "handler_vi": "GMO trả lý do, hệ thống giữ đơn ở trạng thái 'chờ' + cho thử lại"},
+        {"at_message": 4, "kind": "timeout",
+         "trigger_vi": "GMO không trả kết quả quá 15 phút",
+         "handler_vi": "Hệ thống đánh dấu 'Đang chờ xác nhận' + thông báo khách kiểm tra lại sau"},
+        {"at_message": 8, "kind": "duplicate",
+         "trigger_vi": "Vé đã check-in rồi",
+         "handler_vi": "Hệ thống báo 'Vé đã check-in lúc hh:mm' + không cho qua",
+         "ref": "src/pages/api/admin/bookings/scan.ts"},
+        {"at_message": 8, "kind": "data",
+         "trigger_vi": "Vé khác cơ sở hoặc khác ngày",
+         "handler_vi": "Hệ thống báo 'Vé không hợp lệ cho cơ sở này'"}
+      ]
+    },
+    {
+      "id": "SC-C-cap-tai-khoan-admin",
+      "title_vi": "Cấp tài khoản quản trị cơ sở",
+      "title_ja": "施設管理者アカウント発行",
+      "business_group": "C - Quản trị",
+      "main_actor": "center",
+      "participants": ["center", "system", "external", "tenant"],
+      "messages": [
+        {"from": "center", "to": "system", "label_vi": "QT trung tâm nhập email + chọn cơ sở quản lý", "label_ja": "メール + 施設選択",
+         "ref": "src/pages/api/admin/users"},
+        {"from": "system", "to": "external", "label_vi": "Gửi email thiết lập mật khẩu qua AWS SES", "label_ja": "初期パスワード設定メール"},
+        {"from": "external", "to": "tenant", "label_vi": "QT cơ sở mới nhận email", "label_ja": "メール受信", "variant": "return"},
+        {"from": "tenant", "to": "system", "label_vi": "QT cơ sở bấm link + đặt mật khẩu lần đầu", "label_ja": "初回パスワード設定"},
+        {"from": "system", "to": "tenant", "label_vi": "Kích hoạt tài khoản, QT cơ sở đăng nhập được", "label_ja": "有効化完了", "variant": "return"}
+      ],
+      "exceptions": [
+        {"at_message": 0, "kind": "duplicate",
+         "trigger_vi": "Email đã là QT cơ sở khác",
+         "handler_vi": "Hệ thống hỏi có thêm phạm vi cơ sở không"},
+        {"at_message": 3, "kind": "timeout",
+         "trigger_vi": "Link thiết lập quá hạn",
+         "handler_vi": "Hệ thống đề nghị QT trung tâm gửi lại"}
+      ]
+    },
+    {
+      "id": "SC-D-phat-ma-giam-gia",
+      "title_vi": "Phát mã giảm giá cho khách",
+      "title_ja": "クーポン配布",
+      "business_group": "D - Khuyến mãi",
+      "main_actor": "center",
+      "participants": ["center", "system", "guest"],
+      "messages": [
+        {"from": "center", "to": "system", "label_vi": "QT trung tâm tạo mã + tỷ lệ giảm + thời hạn + loại vé áp dụng", "label_ja": "クーポン作成"},
+        {"from": "system", "to": "system", "label_vi": "Lưu mã vào DB + đánh dấu trạng thái 'đang phát hành'", "label_ja": "DBへ保存"},
+        {"from": "guest", "to": "system", "label_vi": "Khách nhập mã ở bước thanh toán", "label_ja": "クーポンコード入力"},
+        {"from": "system", "to": "guest", "label_vi": "Validate mã + trừ tiền vào tổng + đếm giảm lượt", "label_ja": "検証OK → 割引適用", "variant": "return"}
+      ],
+      "exceptions": [
+        {"at_message": 2, "kind": "data",
+         "trigger_vi": "Mã hết lượt sử dụng",
+         "handler_vi": "Hệ thống báo 'Mã đã hết lượt' + giữ nguyên tổng tiền"},
+        {"at_message": 2, "kind": "timeout",
+         "trigger_vi": "Mã đã hết hạn",
+         "handler_vi": "Hệ thống báo 'Mã không còn hiệu lực'"}
+      ]
+    },
+    {
+      "id": "SC-E-quen-mat-khau",
+      "title_vi": "Quên và đặt lại mật khẩu",
+      "title_ja": "パスワード忘れ・再設定",
+      "business_group": "A - Onboarding",
+      "main_actor": "guest",
+      "participants": ["guest", "system", "external"],
+      "messages": [
+        {"from": "guest", "to": "system", "label_vi": "Khách nhập email ở 「Quên mật khẩu」",
+         "ref": "src/pages/api/auth/forgot-password.ts#L1"},
+        {"from": "system", "to": "external", "label_vi": "Gửi email chứa link đặt lại qua AWS SES"},
+        {"from": "external", "to": "guest", "label_vi": "Khách nhận email", "variant": "return"},
+        {"from": "guest", "to": "system", "label_vi": "Khách mở link + nhập mật khẩu mới",
+         "ref": "src/pages/api/auth/reset-password.ts"},
+        {"from": "system", "to": "guest", "label_vi": "Đổi mật khẩu + yêu cầu đăng nhập lại", "variant": "return"}
+      ],
+      "exceptions": [
+        {"at_message": 0, "kind": "data",
+         "trigger_vi": "Email không tồn tại trong hệ thống",
+         "handler_vi": "Vẫn báo 'Đã gửi nếu email tồn tại' để chống dò tài khoản"},
+        {"at_message": 3, "kind": "timeout",
+         "trigger_vi": "Link đặt lại quá hạn",
+         "handler_vi": "Yêu cầu gửi lại từ 「Quên mật khẩu」"},
+        {"at_message": 3, "kind": "data",
+         "trigger_vi": "Mật khẩu mới trùng mật khẩu cũ",
+         "handler_vi": "Chặn + yêu cầu mật khẩu khác"}
+      ]
+    },
+    {
+      "id": "SC-F-soat-ve-check-out",
+      "title_vi": "Soát vé + Check-out tạm",
+      "title_ja": "検票・一時退出",
+      "business_group": "B - Đặt vé",
+      "main_actor": "staff",
+      "participants": ["guest", "staff", "system"],
+      "messages": [
+        {"from": "guest", "to": "staff", "label_vi": "Khách tới cổng, đưa mã vé"},
+        {"from": "staff", "to": "system", "label_vi": "NV mở app Scan + quét mã vạch",
+         "ref": "src/pages/api/admin/bookings/scan.ts#L1"},
+        {"from": "system", "to": "staff", "label_vi": "Trả thông tin vé + ghi log check-in", "variant": "return"},
+        {"from": "staff", "to": "guest", "label_vi": "Cho khách qua cổng"},
+        {"from": "guest", "to": "staff", "label_vi": "Khách tạm ra ngoài, đưa mã vé lần nữa"},
+        {"from": "staff", "to": "system", "label_vi": "NV mở Check-out + quét mã"},
+        {"from": "system", "to": "staff", "label_vi": "Đánh dấu check-out tạm, đếm +1", "variant": "return"},
+        {"from": "guest", "to": "staff", "label_vi": "Khách quay lại, đưa mã"},
+        {"from": "staff", "to": "system", "label_vi": "NV quét lại để ghi check-in lần nữa"}
+      ],
+      "exceptions": [
+        {"at_message": 1, "kind": "duplicate",
+         "trigger_vi": "Vé đã check-in rồi",
+         "handler_vi": "Hệ thống báo 'Đã check-in lúc hh:mm' + không cho qua"},
+        {"at_message": 5, "kind": "permission",
+         "trigger_vi": "Vé không cho phép ra vào nhiều lần",
+         "handler_vi": "Chặn + báo 'Loại vé chỉ vào 1 lần'"}
+      ]
+    },
+    {
+      "id": "SC-G-smaregi-sync",
+      "title_vi": "Smaregi POS webhook đồng bộ",
+      "title_ja": "Smaregi POS Webhook",
+      "business_group": "E - Tích hợp",
+      "main_actor": "external",
+      "participants": ["external", "system"],
+      "messages": [
+        {"from": "external", "to": "system", "label_vi": "Smaregi POS gọi webhook khi có transaction mới",
+         "ref": "src/pages/api/smaregi/webhook-transactions.ts#L1"},
+        {"from": "system", "to": "system", "label_vi": "Validate chữ ký + tìm booking match + cập nhật trạng thái"},
+        {"from": "system", "to": "external", "label_vi": "Trả 200 OK cho Smaregi", "variant": "return"}
+      ],
+      "exceptions": [
+        {"at_message": 0, "kind": "permission",
+         "trigger_vi": "Chữ ký webhook không hợp lệ",
+         "handler_vi": "Trả 401, không ghi log booking"},
+        {"at_message": 1, "kind": "data",
+         "trigger_vi": "Không tìm thấy booking match",
+         "handler_vi": "Lưu transaction vào bảng chờ, gửi notification cho admin"}
+      ]
+    },
+    {
+      "id": "SC-H-dang-tin-tuc",
+      "title_vi": "Đăng tin tức cho khách",
+      "title_ja": "お知らせ投稿",
+      "business_group": "C - Quản trị",
+      "main_actor": "center",
+      "participants": ["center", "system", "guest"],
+      "messages": [
+        {"from": "center", "to": "system", "label_vi": "QT trung tâm viết tin + chọn ngày hiển thị + bấm 'Đăng'"},
+        {"from": "system", "to": "system", "label_vi": "Lưu tin + schedule hiển thị theo ngày"},
+        {"from": "guest", "to": "system", "label_vi": "Khách mở trang chủ"},
+        {"from": "system", "to": "guest", "label_vi": "Trả danh sách tin đang hiển thị", "variant": "return"}
+      ],
+      "exceptions": [
+        {"at_message": 0, "kind": "data",
+         "trigger_vi": "Ngày hiển thị trong quá khứ",
+         "handler_vi": "Cảnh báo 'Tin sẽ hiển thị ngay'"},
+        {"at_message": 0, "kind": "error",
+         "trigger_vi": "Thiếu tiêu đề",
+         "handler_vi": "Chặn đăng + highlight ô trống"}
+      ]
+    }
+  ]
+}

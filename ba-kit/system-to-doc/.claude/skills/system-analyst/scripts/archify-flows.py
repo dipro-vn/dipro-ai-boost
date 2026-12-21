@@ -1,145 +1,151 @@
 #!/usr/bin/env python3
-"""Sinh Archify PNG cho O1 Overview: business.json → JSON specs → HTML → PNG.
+"""Sinh Archify SEQUENCE PNG cho O1 Overview (feedback 21/12/2026).
 
-Quy trình (feedback 18/12/2026):
-    1. Đọc `business.json` (narrative + flows[])
-    2. Sinh 1 overview spec (multi-lane swimlane) + N per-flow spec (single-lane)
-    3. Gọi `archify render workflow` → HTML interactive
-    4. Playwright headless → screenshot HTML → PNG
-    5. Ghi path PNG vào business.json (`business.flows[i].flow_image`)
+Thay đổi so với workflow:
+    - Dùng `diagram_type: sequence` của Archify
+    - **1 actor = 1 sequence file** đi qua TẤT CẢ scenario actor tham gia
+    - Mỗi scenario có cross-actor handoff (vd Khách → Hệ thống → Admin → Khách)
+    - Overview tổng = 1 sequence hợp nhất các scenario của `main_actor`
 
-**BẮT BUỘC tạo HTML trước, mới export PNG** — không dùng matplotlib.
+Input: `_internal/scenarios.json` (schema trong usecase-flow/scenarios-schema.md)
+Output:
+    - `_internal/archify/sequence-<actor>.html` + `.png` (1 file / actor)
+    - `_internal/archify/sequence-overview.html` + `.png` (hợp nhất 5-8 scenario)
+    - Update `_internal/business.json` với `flow_image` cho mỗi flow (map scenario → PNG)
 
 Usage:
-    python3 archify-flows.py <business.json> --out <_internal>/archify \
-        [--archify-bin <path>] [--viewport 1600x1200]
-
-Yêu cầu môi trường:
-    - Node.js + archify CLI tại `~/.agents/skills/archify/bin/archify.mjs` (hoặc --archify-bin)
-    - Playwright (npm install playwright @playwright/test) + chromium cached
+    python3 archify-flows.py <scenarios.json> --out <_internal>/archify \\
+        [--business-json <_internal>/business.json] \\
+        [--archify-bin <path>] [--viewport 2400x1800]
 """
-import argparse, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, json, os, re, subprocess, sys
+from collections import defaultdict
 from pathlib import Path
 
 ARCHIFY_DEFAULT = Path.home() / ".agents" / "skills" / "archify" / "bin" / "archify.mjs"
 
-# Icons hợp lệ của archify workflow schema
-ICONS_CYCLE = ["frontend", "briefcase", "external", "success", "active", "database",
-               "person", "calendar", "flag", "clock", "cloud", "messagebus"]
-
-# Actor VI → lane info (JA label, display order)
-ACTOR_LANES = {
-    "Khách đi tham quan": ("guest", "観光客 / Khách", 0),
-    "Khách": ("guest", "観光客 / Khách", 0),
-    "Nhân viên quầy": ("staff", "スタッフ / Nhân viên", 1),
-    "Quản trị cơ sở": ("tenant", "施設管理 / QT cơ sở", 2),
-    "Quản trị trung tâm": ("center", "中央管理 / QT trung tâm", 3),
-    "Dịch vụ ngoài": ("external", "外部 / Dịch vụ ngoài", 4),
+# Archify sequence participant types (allowed)
+TYPE_MAP = {
+    "guest":   "external",
+    "staff":   "frontend",
+    "tenant":  "frontend",
+    "center":  "frontend",
+    "system":  "backend",
+    "external":"external",
 }
 
+# Message variants (Archify allowed): default | emphasis | return | dashed | security
+VARIANT_FROM_KIND = {
+    "duplicate": "emphasis", "timeout": "dashed",
+    "error": "emphasis", "data": "dashed",
+    "permission": "security", "external": "dashed", "cancel": "dashed",
+}
 
-def slug(title):
-    s = title.lower()
-    for a, b in [("á","a"),("à","a"),("ả","a"),("ã","a"),("ạ","a"),("â","a"),("ă","a"),("đ","d"),
-                 ("é","e"),("è","e"),("ẻ","e"),("ẽ","e"),("ẹ","e"),("ê","e"),
+MESSAGE_SPACING_Y = 32  # px giữa 2 message
+MESSAGE_START_Y = 180   # Archify yêu cầu >= 160
+MESSAGE_LABEL_MAX_LEN = 40
+MIN_VIEWBOX_H = 480
+
+
+def slug(s):
+    s = s.lower()
+    for a, b in [("á","a"),("à","a"),("ả","a"),("ã","a"),("ạ","a"),("â","a"),("ă","a"),
+                 ("đ","d"),("é","e"),("è","e"),("ẻ","e"),("ẽ","e"),("ẹ","e"),("ê","e"),
                  ("í","i"),("ì","i"),("ỉ","i"),("ĩ","i"),("ị","i"),
                  ("ó","o"),("ò","o"),("ỏ","o"),("õ","o"),("ọ","o"),("ô","o"),("ơ","o"),
                  ("ú","u"),("ù","u"),("ủ","u"),("ũ","u"),("ụ","u"),("ư","u"),
                  ("ý","y"),("ỳ","y"),("ỷ","y"),("ỹ","y"),("ỵ","y")]:
         s = s.replace(a, b)
-    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", s)).strip("-")[:40]
+    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", s)).strip("-")[:50]
 
 
-def short_label(text, maxlen=24):
-    """Rút gọn label để fit box archify (width 200px ~ 24 char)."""
-    text = re.sub(r"\s*\([^)]+\)\s*$", "", text).strip()  # bỏ (N API cùng loại)
+def short(text, maxlen=MESSAGE_LABEL_MAX_LEN):
+    """Rút gọn label nhưng cố giữ ý nghĩa."""
+    text = str(text).strip()
     if len(text) <= maxlen:
         return text
-    return text[: maxlen - 1] + "…"
+    # cắt tại space gần cuối
+    return text[: maxlen - 1].rsplit(" ", 1)[0] + "…"
 
 
-def build_single_flow_spec(flow, out_filename):
-    """1 flow với 1 actor lane. Dùng cho per-flow PNG."""
-    steps = flow.get("steps", [])[:6]  # cap 6 step cho PNG dễ đọc
-    actor = flow.get("actor", "Khách")
-    lane_id, lane_label, _ = ACTOR_LANES.get(actor, ("guest", actor, 0))
-
-    nodes = []
-    for i, step in enumerate(steps):
-        nodes.append({
-            "id": f"n{i+1}", "lane": lane_id, "col": i,
-            "type": "frontend" if i == 0 else ("backend" if i < len(steps)-1 else "database"),
-            "label": short_label(step), "icon": ICONS_CYCLE[i % len(ICONS_CYCLE)],
-            "width": 200,
-        })
-    edges = [{"from": f"n{i}", "to": f"n{i+1}"} for i in range(1, len(steps))]
+def participant_spec(actors_dict, aid):
+    """1 participant entry cho sequence spec."""
+    a = actors_dict.get(aid, {})
+    label = a.get("label_vi", aid.title())
+    sublabel = a.get("label_ja", "")
     return {
-        "schema_version": 2, "diagram_type": "workflow",
-        "meta": {"title": flow["title"], "locale": "vi-VN",
-                 "quality_profile": "showcase", "output": out_filename},
-        "lanes": [{"id": lane_id, "label": lane_label}],
-        "mainPath": [n["id"] for n in nodes],
-        "nodes": nodes, "edges": edges,
+        "id": aid, "type": TYPE_MAP.get(aid, "backend"),
+        "label": label, "sublabel": sublabel,
     }
 
 
-def build_overview_spec(biz, out_filename):
-    """Multi-lane spec. Archify cap col <= 5 → mỗi flow đóng góp 2 step
-    (start + end) vào lane của actor, tối đa 5 step/lane."""
-    MAX_COL = 5
-    STEP_PER_FLOW = 2
+def build_sequence_spec(title, scenarios, actors_dict, out_filename, viewbox_w):
+    """Build sequence spec từ N scenario (mỗi scenario là 1 nhóm messages với segment label).
 
-    by_lane = {}
-    for f in biz.get("flows", []):
-        actor = f.get("actor", "Khách")
-        lane_id, lane_label, order = ACTOR_LANES.get(actor, ("guest", actor, 0))
-        by_lane.setdefault((order, lane_id, lane_label), []).append(f)
+    Return: spec dict (Archify sequence schema v1).
+    """
+    # Union all participants across scenarios, giữ thứ tự declared
+    used_participants = []
+    for sc in scenarios:
+        for p in sc.get("participants", []):
+            if p not in used_participants:
+                used_participants.append(p)
+    # Preserve order by actors_dict key order if possible
+    ordered_actors = [a["id"] for a in actors_dict.values()]
+    used_participants.sort(key=lambda p: ordered_actors.index(p) if p in ordered_actors else 99)
 
-    lanes = [{"id": lid, "label": llabel} for (_, lid, llabel) in sorted(by_lane.keys())]
-    nodes, edges = [], []
-    nid = 0
-    for (_, lid, _), flows in sorted(by_lane.items()):
-        col = 0
-        prev_id = None
-        for flow in flows:
-            if col > MAX_COL:
-                break
-            steps = flow.get("steps", [])
-            if not steps:
+    participants = [participant_spec(actors_dict, p) for p in used_participants]
+
+    # Messages: all scenarios back-to-back, with segment labels
+    # Archify sequence yêu cầu from != to. Self-loop (vd system→system) bị skip,
+    # nội dung chuyển vào label của message kế tiếp hoặc variant='emphasis'.
+    messages = []
+    segments = []
+    y = MESSAGE_START_Y
+    msg_id = 0
+    skipped_self = 0
+    for i, sc in enumerate(scenarios):
+        segment_start_y = y
+        pending_internal = None  # self-loop label pending để prefix vào message sau
+        for j, m in enumerate(sc.get("messages", [])):
+            if m["from"] == m["to"]:
+                # Self-loop: gộp vào label của message sau
+                pending_internal = short(m.get("label_vi", ""), 60)
+                skipped_self += 1
                 continue
-            picks = [steps[0]] + ([steps[-1]] if len(steps) >= 2 else [])
-            for step in picks[:STEP_PER_FLOW]:
-                if col > MAX_COL:
-                    break
-                nid += 1
-                node_id = f"n{nid}"
-                nodes.append({
-                    "id": node_id, "lane": lid, "col": col,
-                    "type": "frontend" if col == 0 else "backend",
-                    "label": short_label(step, 20),
-                    "icon": ICONS_CYCLE[(nid-1) % len(ICONS_CYCLE)],
-                    "width": 180,
-                })
-                if prev_id:
-                    edges.append({"from": prev_id, "to": node_id})
-                prev_id = node_id
-                col += 1
+            msg_id += 1
+            variant = m.get("variant", "default")
+            label = short(m.get("label_vi", ""), 48)
+            if pending_internal:
+                label = f"[{pending_internal}] → {label}"[:70]
+                pending_internal = None
+            messages.append({
+                "id": f"m{msg_id}",
+                "from": m["from"], "to": m["to"],
+                "y": y, "label": label, "variant": variant,
+            })
+            y += MESSAGE_SPACING_Y
+        segment_end_y = y
+        segments.append({
+            "from": max(segment_start_y - 15, 160),
+            "to": max(segment_end_y - 15, 161),
+            "label": f"{sc['id']} — {short(sc['title_vi'], 60)}"
+        })
+        y += MESSAGE_SPACING_Y  # gap giữa scenario
 
-    # mainPath phải là chain có edges liên tiếp — lấy lane có nhiều node nhất
-    from collections import Counter
-    if nodes:
-        busiest_lane = Counter(n["lane"] for n in nodes).most_common(1)[0][0]
-        main_path = [n["id"] for n in nodes if n["lane"] == busiest_lane]
-    else:
-        main_path = []
+    total_height = max(y + 60, MIN_VIEWBOX_H)
     return {
-        "schema_version": 2, "diagram_type": "workflow",
-        "meta": {"title": biz.get("overview_title", "Tổng quan nghiệp vụ"),
-                 "locale": "vi-VN", "quality_profile": "showcase",
-                 "output": out_filename},
-        "lanes": lanes,
-        "mainPath": main_path,
-        "nodes": nodes, "edges": edges,
+        "schema_version": 1, "diagram_type": "sequence",
+        "meta": {
+            "title": title,
+            "output": out_filename,
+            "viewBox": [viewbox_w, total_height],
+            "column_fit": "spread",
+            "quality_profile": "showcase",
+        },
+        "participants": participants,
+        "segments": segments,
+        "messages": messages,
     }
 
 
@@ -149,22 +155,20 @@ def run(cmd, cwd=None):
 
 
 def archify_render(archify_bin, spec_json, out_html):
-    rc, out, err = run(["node", str(archify_bin), "render", "workflow",
+    rc, out, err = run(["node", str(archify_bin), "render", "sequence",
                         str(spec_json), str(out_html), "--quality", "showcase"])
     if rc != 0 or not Path(out_html).is_file():
-        return False, (err or out)[:500]
+        return False, (err or out)[:800]
     return True, ""
 
 
 def find_playwright():
-    """Tìm node_modules/playwright đã cài trong máy."""
     for candidate in [
         Path.home() / ".agents/skills/archify/node_modules/playwright/package.json",
         Path("/Users/longtd/Desktop/WORK/Pre-Sale/node_modules/playwright/package.json"),
     ]:
         if candidate.is_file():
-            return candidate.parent.parent.parent  # dir chứa node_modules
-    # Last resort: npm ls global
+            return candidate.parent.parent.parent
     rc, out, _ = run(["npm", "root", "-g"])
     if rc == 0:
         p = Path(out.strip()) / "playwright"
@@ -186,9 +190,17 @@ for (const h of htmls) {
   if (!existsSync(h)) { console.error('missing:', h); continue; }
   const png = h.replace(/\\.html$/, '.png');
   await page.goto('file://' + path.resolve(h), { waitUntil: 'networkidle' });
-  await page.waitForTimeout(500);
-  const target = await page.$('svg') || await page.$('body');
-  await target.screenshot({ path: png, omitBackground: false });
+  await page.waitForTimeout(800);
+  // Target SVG của diagram, nếu không có thì full body
+  const target = await page.$('svg.diagram, svg[class*="diagram"], main svg, svg') || await page.$('body');
+  // Fit chiều cao thực: scroll + screenshot fullPage nếu cần
+  const bbox = await target.boundingBox();
+  if (bbox && bbox.height > vh * 0.95) {
+    // SVG lớn hơn viewport → dùng screenshot fullPage
+    await page.screenshot({ path: png, fullPage: true, omitBackground: false });
+  } else {
+    await target.screenshot({ path: png, omitBackground: false });
+  }
   console.log('OK', png);
 }
 await browser.close();
@@ -196,10 +208,9 @@ await browser.close();
 
 
 def screenshot_all(htmls, viewport):
-    """Dùng Playwright chromium để screenshot tất cả HTML."""
     pw_root = find_playwright()
     if pw_root is None:
-        return False, "Không tìm thấy Playwright node_modules. Cài: npm i -D playwright + npx playwright install chromium"
+        return False, "Không tìm thấy Playwright. Cài: npm i -D playwright + npx playwright install chromium"
     script = Path(pw_root) / "__archify_screenshot.mjs"
     script.write_text(SCREENSHOT_MJS)
     try:
@@ -211,19 +222,35 @@ def screenshot_all(htmls, viewport):
         script.unlink(missing_ok=True)
 
 
+def group_scenarios_by_actor(scenarios):
+    """Trả về {actor_id: [scenario, ...]} — actor participates in these scenarios."""
+    by_actor = defaultdict(list)
+    for sc in scenarios:
+        for p in sc.get("participants", []):
+            # Skip system/external làm "primary actor" — chỉ main_actor làm center
+            if p in ("system", "external"):
+                continue
+            by_actor[p].append(sc)
+    return by_actor
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("business_json", help="Đường dẫn business.json")
+    ap.add_argument("scenarios_json", help="Đường dẫn scenarios.json")
     ap.add_argument("--out", required=True, help="Thư mục xuất (_internal/archify)")
-    ap.add_argument("--archify-bin", default=str(ARCHIFY_DEFAULT),
-                    help=f"Archify CLI path (default: {ARCHIFY_DEFAULT})")
-    ap.add_argument("--viewport", default="1600x1200", help="Playwright viewport (WxH)")
-    ap.add_argument("--overview-title", default="Tổng quan luồng nghiệp vụ")
+    ap.add_argument("--business-json", help="Nếu có, update business.flows[].flow_image")
+    ap.add_argument("--archify-bin", default=str(ARCHIFY_DEFAULT))
+    ap.add_argument("--viewport", default="2400x1800",
+                    help="Playwright viewport WxH (mặc định 2400x1800 cho không cắt chữ)")
+    ap.add_argument("--viewbox-width", type=int, default=1600,
+                    help="Archify viewBox width (sequence diagram)")
     a = ap.parse_args()
 
-    biz_path = Path(a.business_json).resolve()
-    biz = json.loads(biz_path.read_text(encoding="utf-8"))
-    biz.setdefault("overview_title", a.overview_title)
+    scen_data = json.loads(Path(a.scenarios_json).read_text(encoding="utf-8"))
+    actors_list = scen_data["actors"]
+    actors_dict = {a["id"]: a for a in actors_list}
+    scenarios = scen_data["scenarios"]
+
     out_dir = Path(a.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -231,24 +258,39 @@ def main():
         print(f"ERROR: archify CLI không tồn tại: {a.archify_bin}", file=sys.stderr)
         return 2
 
-    # 1. Build specs
+    # [1/4] Build specs
     specs = []
-    overview_spec = build_overview_spec(biz, "flow-overview.html")
-    overview_path = out_dir / "flow-overview.json"
-    overview_path.write_text(json.dumps(overview_spec, ensure_ascii=False, indent=2))
-    specs.append(("overview", overview_path, out_dir / "flow-overview.html"))
 
-    for flow in biz.get("flows", []):
-        fid = slug(flow["title"])
-        spec = build_single_flow_spec(flow, f"flow-{fid}.html")
-        p_json = out_dir / f"flow-{fid}.json"
-        p_html = out_dir / f"flow-{fid}.html"
+    # Overview: hợp nhất TẤT CẢ scenario (chỉ messages có handoff chính)
+    overview = build_sequence_spec(
+        f"{scen_data.get('project','Hệ thống')} — Tổng quan luồng nghiệp vụ end-to-end",
+        scenarios, actors_dict,
+        out_filename="sequence-overview.html",
+        viewbox_w=a.viewbox_width,
+    )
+    p_json = out_dir / "sequence-overview.json"
+    p_html = out_dir / "sequence-overview.html"
+    p_json.write_text(json.dumps(overview, ensure_ascii=False, indent=2))
+    specs.append(("overview", p_json, p_html))
+
+    # Per-actor: mỗi actor có 1 file đi qua tất cả scenario họ tham gia
+    by_actor = group_scenarios_by_actor(scenarios)
+    for actor_id, sc_list in sorted(by_actor.items()):
+        actor_label = actors_dict.get(actor_id, {}).get("label_vi", actor_id)
+        spec = build_sequence_spec(
+            f"{actor_label} — {len(sc_list)} luồng nghiệp vụ liên quan",
+            sc_list, actors_dict,
+            out_filename=f"sequence-{actor_id}.html",
+            viewbox_w=a.viewbox_width,
+        )
+        p_json = out_dir / f"sequence-{actor_id}.json"
+        p_html = out_dir / f"sequence-{actor_id}.html"
         p_json.write_text(json.dumps(spec, ensure_ascii=False, indent=2))
-        specs.append((fid, p_json, p_html))
+        specs.append((actor_id, p_json, p_html))
 
-    print(f"[1/3] Wrote {len(specs)} JSON specs")
+    print(f"[1/4] Wrote {len(specs)} JSON specs (1 overview + {len(by_actor)} per-actor)")
 
-    # 2. Render HTML
+    # [2/4] Archify render → HTML
     html_paths = []
     failures = []
     for fid, p_json, p_html in specs:
@@ -259,36 +301,47 @@ def main():
             failures.append((fid, err))
 
     if failures:
-        print(f"[2/3] Archify render FAIL cho {len(failures)} flow:", file=sys.stderr)
+        print(f"[2/4] Archify render FAIL cho {len(failures)}:", file=sys.stderr)
         for fid, err in failures:
-            print(f"  - {fid}: {err[:200]}", file=sys.stderr)
+            print(f"  - {fid}: {err[:400]}", file=sys.stderr)
         return 3
 
-    print(f"[2/3] Archify render OK: {len(html_paths)} HTML")
+    print(f"[2/4] Archify render OK: {len(html_paths)} HTML sequence")
 
-    # 3. Screenshot → PNG
+    # [3/4] Screenshot → PNG
     ok, msg = screenshot_all(html_paths, a.viewport)
     if not ok:
-        print(f"[3/3] Playwright screenshot FAIL: {msg}", file=sys.stderr)
+        print(f"[3/4] Playwright FAIL: {msg}", file=sys.stderr)
         return 4
-    png_count = len(list(out_dir.glob("*.png")))
-    print(f"[3/3] Screenshot OK: {png_count} PNG")
+    png_count = len(list(out_dir.glob("sequence-*.png")))
+    print(f"[3/4] Screenshot OK: {png_count} PNG")
 
-    # 4. Update business.json
-    name_to_png = {}
-    for flow in biz.get("flows", []):
-        fid = slug(flow["title"])
-        png = out_dir / f"flow-{fid}.png"
-        if png.is_file():
-            flow["flow_image"] = str(png)
-            name_to_png[flow["title"]] = str(png)
-
-    biz_path.write_text(json.dumps(biz, ensure_ascii=False, indent=2))
-    print(f"[4/4] business.json updated với {len(name_to_png)} flow_image")
+    # [4/4] Update business.json (nếu có) — map từng scenario → PNG tương ứng của main_actor
+    if a.business_json and Path(a.business_json).is_file():
+        biz = json.loads(Path(a.business_json).read_text(encoding="utf-8"))
+        scen_by_title = {s["title_vi"]: s for s in scenarios}
+        n_updated = 0
+        for f in biz.get("flows", []):
+            sc = scen_by_title.get(f.get("title"))
+            if not sc:
+                # Fallback: use overview PNG
+                f["flow_image"] = str(out_dir / "sequence-overview.png")
+                n_updated += 1
+                continue
+            main_actor = sc.get("main_actor", "guest")
+            actor_png = out_dir / f"sequence-{main_actor}.png"
+            if actor_png.is_file():
+                f["flow_image"] = str(actor_png)
+                n_updated += 1
+        Path(a.business_json).write_text(json.dumps(biz, ensure_ascii=False, indent=2))
+        print(f"[4/4] business.json updated: {n_updated} flow_image")
 
     print(json.dumps({
-        "overview_png": str(out_dir / "flow-overview.png"),
-        "per_flow_pngs": {k: v for k, v in name_to_png.items()},
+        "overview_png": str(out_dir / "sequence-overview.png"),
+        "per_actor_png": {
+            aid: str(out_dir / f"sequence-{aid}.png")
+            for aid in by_actor
+        },
         "html_count": len(html_paths),
         "png_count": png_count,
     }, ensure_ascii=False, indent=2))
