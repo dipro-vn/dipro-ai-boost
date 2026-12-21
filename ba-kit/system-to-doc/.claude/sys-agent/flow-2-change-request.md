@@ -240,7 +240,61 @@ Giữ letterhead / logo / header / validation / ◆前提条件; bỏ dữ liệ
 
 ---
 
-## 5. Figma — view CR mới, đúng format Output 1 / Output 2 (chi tiết: `figma/cr-view.md`)
+## 5. CR View HTML (feedback 22/12/2026 — THAY Figma)
+
+> **Thay đổi lớn:** bỏ Figma MCP cho CR view. Dùng **1 file `CR-<id>_View.html` monolithic 4 tab** thay toàn bộ 4 section (CR-1 Flow / CR-2 Screen Flow / CR Change Table / CR-3 màn đề xuất).
+> Mockup đề xuất là **HTML component** dùng tông màu trích từ **FE code baseline** (tailwind/SCSS/CSS vars) — đồng bộ visual với website hiện tại không cần Figma.
+
+### Pipeline
+```bash
+S=.claude/skills/system-analyst/scripts
+CR=outputs/CR-<id>_<DDMMYY>_<slug>; I=$CR/_internal
+
+# 1. Trích tông màu + typography từ FE code baseline (ưu tiên tailwind > SCSS > CSS vars > inventory)
+python3 $S/extract-fe-tokens.py --fe-repo <path-to-fe-repo> \
+    --inventory outputs/<baseline>/_internal/Inventory.md \
+    --out $I/tokens.json
+
+# 2. Agent viết $I/cr-view.json theo schema `.claude/sys-agent/cr-view-schema.md`:
+#    - flow:        lanes + steps + errors (CR-1 swimlane)
+#    - screen_flow: nodes + edges (CR-2 điều hướng)
+#    - proposals:   mockup_html + items[] + errors[] + business{purpose, happy_case} (CR-3)
+#    - change_table tự compute từ cr.json — agent KHÔNG viết
+
+# 3. Render HTML monolithic 4 tab
+python3 $S/build-cr-view-html.py --cr-view $I/cr-view.json --cr-json $I/cr.json \
+    --tokens $I/tokens.json --out $CR/CR-<id>_View.html
+```
+
+### Quy tắc viết `mockup_html` (trong cr-view.json proposals[])
+- Dùng class semantic: `.screen`, `.screen-header`, `.screen-body`, `.btn-primary`, `.btn-secondary`, `.input`, `.label`, `.table`, `.modal`, `.chip-new`, `.chip-upd`, `.alert-error`
+- Script `build-cr-view-html.py` tự inject CSS với `--primary`, `--text`, `--bg`, `--border`, `--success`, `--warning`, `--error` từ `tokens.json`
+- **KHÔNG hardcode màu** bằng `style="color:#xxx"` — luôn dùng `var(--primary)` để đồng bộ với website baseline
+- Layout proposal: trái 50% = `mockup_html`, phải 50% = bảng Items (5 cột No/Label/Type/Rule/Note) + Errors + Business (purpose + happy_case)
+
+### Mapping cr.json → cr-view.json
+| cr.json | cr-view.json |
+|---|---|
+| `justification[0].request` | `flow.title` |
+| `impacts[axis=Screen, change_type∈(NEW,UPD)]` | `proposals[]` (mỗi impact → 1 proposal) |
+| `impacts[]` tất cả | `change_table` auto-compute (không agent viết) |
+
+### Gate V-CR-HTML
+- HTML load được (Playwright headless, 0 console error)
+- 4 tab đều có content (SVG count ≥ 1 ở tab 1-2, table count ≥ 1 ở tab 3-4)
+- Mỗi proposal có `mockup_html` (không rỗng) + ≥ 1 item
+- Tokens có ≥ 1 color match từ FE code (`_source.matched_keys` không rỗng)
+
+### Deprecated (giữ script để rollback, không gọi)
+- `render-cr-figma.py` + `use_figma` MCP + `cr-figma.json`
+- `verify-cr-figma.py`
+- `mockup-reviewer` sub-agent (không có Figma để so)
+- `build-cr-prototype.py` + `CR-<id>_screens.html` (CR-5 opt-in) — tab Proposals đã thay thế
+- `figma/cr-view.md` (reference cũ)
+
+---
+
+## 5-OLD. Figma — DEPRECATED (từ 22/12/2026, giữ reference cho rollback)
 
 ### CR-2 / CR-3 / CR-3b (AskUserQuestion — wording ở `figma/cr-view.md` §3)
 - **CR-2** vẽ hay không, file nào. **CR-3** phạm vi màn đề xuất (mặc định NEW + UPD + popup lỗi / chỉ NEW / chọn màn / không). **CR-3b** khi màn cần component Design System site chưa có (mượn site khác hay UI-TOKEN-NEW + CQ). Không tự chọn thay user.

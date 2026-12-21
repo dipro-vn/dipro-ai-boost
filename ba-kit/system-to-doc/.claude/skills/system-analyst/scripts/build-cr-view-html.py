@@ -1,0 +1,482 @@
+#!/usr/bin/env python3
+"""Build CR-<id>_View.html — monolithic 4-tab HTML thay cho Figma view CR.
+
+4 tab (feedback 22/12/2026):
+    1. Flow         — swimlane use-case Actor × steps + nhánh non-happy
+    2. Screen Flow  — nodes (màn/decision/popup) + arrows điều hướng
+    3. Change Table — thống kê số NEW/UPD/DEL/IMPACT × 6 trục + tổng MD
+    4. Proposals    — split: HTML mockup trái + bảng items/errors/business phải
+                       (mỗi proposal là 1 section cuộn dọc)
+
+Input:
+    - cr-view.json  (agent viết tay — schema cr-view-schema.md)
+    - cr.json       (nguồn thật — tự compute change_table)
+    - tokens.json   (optional — từ extract-fe-tokens.py)
+
+Output:
+    - <cr-ver>/CR-<id>_View.html
+
+Usage:
+    python3 build-cr-view-html.py --cr-view <cr-view.json> --cr-json <cr.json> \\
+        [--tokens <tokens.json>] --out <CR-id_View.html>
+"""
+import argparse, html, json, re, sys
+from collections import defaultdict
+from pathlib import Path
+
+
+def esc(s): return html.escape(str(s), quote=True)
+
+
+# ---------- SVG helpers ----------
+def build_flow_svg(flow_data, tokens):
+    """Tab 1: swimlane SVG cho use-case flow."""
+    lanes = flow_data.get("lanes", [])
+    steps = flow_data.get("steps", [])
+    errors = flow_data.get("errors", [])
+    if not lanes or not steps:
+        return '<p class="muted">Chưa có dữ liệu flow.</p>'
+
+    LANE_H = 120
+    LANE_W = 160
+    BOX_W = 200
+    BOX_H = 70
+    COL_W = 240
+    TOP = 30
+    LEFT = 10
+
+    actor_y = {l["id"]: TOP + i * LANE_H for i, l in enumerate(lanes)}
+    total_w = LANE_W + len(steps) * COL_W + 40
+    total_h = TOP + len(lanes) * LANE_H + 40 + (len(errors) * 32 if errors else 0)
+
+    parts = [f'<svg viewBox="0 0 {total_w} {total_h}" xmlns="http://www.w3.org/2000/svg" class="flow-svg">']
+    # Lanes
+    for i, lane in enumerate(lanes):
+        y = actor_y[lane["id"]]
+        shade = tokens["color"]["bg_alt"] if i % 2 == 0 else tokens["color"]["bg"]
+        parts.append(f'<rect x="0" y="{y}" width="{total_w}" height="{LANE_H}" fill="{shade}" stroke="{tokens["color"]["border"]}" />')
+        parts.append(f'<rect x="0" y="{y}" width="{LANE_W}" height="{LANE_H}" fill="{tokens["color"]["border"]}" opacity="0.4" />')
+        parts.append(f'<text x="{LANE_W/2}" y="{y + LANE_H/2}" text-anchor="middle" dominant-baseline="middle" font-weight="700" fill="{tokens["color"]["text"]}" font-size="13">{esc(lane["label"])}</text>')
+
+    # Steps as boxes
+    for i, step in enumerate(steps):
+        x = LANE_W + 20 + i * COL_W
+        y = actor_y.get(step["lane"], TOP) + (LANE_H - BOX_H) / 2
+        badge = step.get("badge", "")
+        badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, tokens["color"]["primary"])
+        parts.append(f'<rect x="{x}" y="{y}" width="{BOX_W}" height="{BOX_H}" rx="6" fill="{tokens["color"]["bg"]}" stroke="{badge_color if badge else tokens["color"]["primary"]}" stroke-width="2" />')
+        # Wrap text to 2 lines
+        text_lines = wrap_text(step["text"], 28)
+        for li, line in enumerate(text_lines[:3]):
+            parts.append(f'<text x="{x + BOX_W/2}" y="{y + 22 + li*16}" text-anchor="middle" fill="{tokens["color"]["text"]}" font-size="12">{esc(line)}</text>')
+        if badge:
+            parts.append(f'<rect x="{x + BOX_W - 50}" y="{y - 10}" width="46" height="20" rx="10" fill="{badge_color}" />')
+            parts.append(f'<text x="{x + BOX_W - 27}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{esc(badge)}</text>')
+        # Number badge
+        parts.append(f'<circle cx="{x}" cy="{y}" r="12" fill="{tokens["color"]["primary"]}" />')
+        parts.append(f'<text x="{x}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{i+1}</text>')
+
+    # Arrows between steps
+    for i in range(len(steps) - 1):
+        s1 = steps[i]
+        s2 = steps[i+1]
+        x1 = LANE_W + 20 + i * COL_W + BOX_W
+        y1 = actor_y.get(s1["lane"], TOP) + LANE_H / 2
+        x2 = LANE_W + 20 + (i+1) * COL_W
+        y2 = actor_y.get(s2["lane"], TOP) + LANE_H / 2
+        parts.append(f'<path d="M{x1},{y1} L{x1+10},{y1} L{x1+10},{y2} L{x2},{y2}" stroke="{tokens["color"]["primary"]}" stroke-width="2" fill="none" marker-end="url(#arrow)" />')
+
+    parts.append(f'<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="{tokens["color"]["primary"]}" /></marker></defs>')
+    parts.append('</svg>')
+    svg = "".join(parts)
+
+    # Errors list
+    err_html = ""
+    if errors:
+        err_html = '<h3 style="margin-top:20px">Nhánh lỗi</h3><ul class="err-list">'
+        for e in errors:
+            err_html += f'<li><span class="chip-err">⚠ {esc(e.get("trigger","?"))}</span> <em>tại {esc(e.get("at","?"))}</em> → {esc(e.get("handler",""))}</li>'
+        err_html += '</ul>'
+
+    return f'<h2>{esc(flow_data.get("title", "Luồng chính"))}</h2>{svg}{err_html}'
+
+
+def wrap_text(text, max_chars):
+    """Wrap text thành dòng ≤ max_chars."""
+    words = text.split()
+    lines, cur = [], ""
+    for w in words:
+        if len(cur) + len(w) + 1 > max_chars and cur:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = (cur + " " + w).strip()
+    if cur:
+        lines.append(cur)
+    return lines or [""]
+
+
+def build_screen_flow_svg(data, tokens):
+    """Tab 2: nodes + arrows SVG."""
+    nodes = data.get("nodes", [])
+    edges = data.get("edges", [])
+    if not nodes:
+        return '<p class="muted">Chưa có dữ liệu screen flow.</p>'
+
+    # Simple grid layout: 3 cột
+    COLS = 3
+    NODE_W = 220
+    NODE_H = 80
+    GAP_X = 70
+    GAP_Y = 60
+    LEFT = 20
+    TOP = 20
+
+    pos = {}
+    for i, n in enumerate(nodes):
+        col = i % COLS
+        row = i // COLS
+        pos[n["id"]] = (LEFT + col * (NODE_W + GAP_X), TOP + row * (NODE_H + GAP_Y))
+
+    total_w = LEFT + COLS * (NODE_W + GAP_X) + 20
+    total_h = TOP + ((len(nodes) + COLS - 1) // COLS) * (NODE_H + GAP_Y) + 20
+
+    parts = [f'<svg viewBox="0 0 {total_w} {total_h}" xmlns="http://www.w3.org/2000/svg" class="flow-svg">']
+    parts.append(f'<defs><marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="{tokens["color"]["primary"]}" /></marker></defs>')
+
+    # Edges first (behind nodes)
+    for e in edges:
+        p1 = pos.get(e["from"])
+        p2 = pos.get(e["to"])
+        if not p1 or not p2:
+            continue
+        x1, y1 = p1[0] + NODE_W/2, p1[1] + NODE_H
+        x2, y2 = p2[0] + NODE_W/2, p2[1]
+        mid_y = (y1 + y2) / 2
+        parts.append(f'<path d="M{x1},{y1} L{x1},{mid_y} L{x2},{mid_y} L{x2},{y2}" stroke="{tokens["color"]["primary"]}" stroke-width="1.5" fill="none" marker-end="url(#arr2)" />')
+        if e.get("label"):
+            parts.append(f'<text x="{(x1+x2)/2}" y="{mid_y - 5}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="11">{esc(e["label"])}</text>')
+
+    # Nodes
+    for n in nodes:
+        x, y = pos[n["id"]]
+        badge = n.get("badge", "")
+        badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, "")
+        node_type = n.get("type", "screen")
+        type_fills = {"screen": tokens["color"]["bg"], "decision": tokens["color"]["warning"] + "30",
+                      "popup": tokens["color"]["error"] + "20", "api": tokens["color"]["accent"] + "20"}
+        fill = type_fills.get(node_type, tokens["color"]["bg"])
+        stroke = badge_color if badge_color else tokens["color"]["primary"]
+        if node_type == "decision":
+            # diamond
+            cx, cy = x + NODE_W/2, y + NODE_H/2
+            parts.append(f'<polygon points="{cx},{y} {x + NODE_W},{cy} {cx},{y + NODE_H} {x},{cy}" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
+        else:
+            parts.append(f'<rect x="{x}" y="{y}" width="{NODE_W}" height="{NODE_H}" rx="6" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
+        # Label wrap
+        for li, line in enumerate(wrap_text(n.get("label", ""), 28)[:3]):
+            parts.append(f'<text x="{x + NODE_W/2}" y="{y + 26 + li*16}" text-anchor="middle" fill="{tokens["color"]["text"]}" font-size="12">{esc(line)}</text>')
+        parts.append(f'<text x="{x + NODE_W/2}" y="{y + NODE_H - 10}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="10" font-style="italic">{node_type}</text>')
+        if badge:
+            parts.append(f'<rect x="{x + NODE_W - 50}" y="{y - 10}" width="46" height="20" rx="10" fill="{badge_color}" />')
+            parts.append(f'<text x="{x + NODE_W - 27}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{esc(badge)}</text>')
+
+    parts.append('</svg>')
+    return "<h2>Điều hướng giữa các màn</h2>" + "".join(parts)
+
+
+def build_change_table(cr_json, tokens):
+    """Tab 3: thống kê auto từ cr.json."""
+    impacts = cr_json.get("impacts", [])
+    # Group by axis × change_type
+    stats = defaultdict(lambda: defaultdict(int))
+    for imp in impacts:
+        axis = imp.get("axis", "Unknown")
+        ct = imp.get("change_type", "UPD")
+        stats[axis][ct] += 1
+
+    AXES = ["Screen", "System", "Database", "Business", "ThirdParty", "Mockup"]
+    CHANGE_TYPES = ["NEW", "UPD", "DEL", "IMPACT"]
+
+    rows = ""
+    for axis in AXES:
+        s = stats[axis]
+        total = sum(s.values())
+        row_cls = "warn" if total == 0 else ""
+        rows += f'<tr class="{row_cls}"><td><b>{esc(axis)}</b></td>'
+        for ct in CHANGE_TYPES:
+            v = s.get(ct, 0)
+            cls = ct.lower() if v > 0 else "zero"
+            rows += f'<td class="num {cls}">{v or "—"}</td>'
+        rows += f'<td class="num total">{total}</td></tr>'
+
+    # Grand total
+    total_new = sum(stats[a].get("NEW", 0) for a in AXES)
+    total_upd = sum(stats[a].get("UPD", 0) for a in AXES)
+    total_del = sum(stats[a].get("DEL", 0) for a in AXES)
+    total_impact = sum(stats[a].get("IMPACT", 0) for a in AXES)
+    grand = total_new + total_upd + total_del + total_impact
+    rows += f'<tr class="grand"><td><b>Tổng</b></td><td class="num new">{total_new}</td><td class="num upd">{total_upd}</td><td class="num del">{total_del}</td><td class="num impact">{total_impact}</td><td class="num total">{grand}</td></tr>'
+
+    # Justification summary
+    just_html = ""
+    if cr_json.get("justification"):
+        just_html = '<h3 style="margin-top:28px">Vì sao đây là Change Request</h3><table class="just-tbl"><thead><tr><th>Yêu cầu</th><th>Baseline</th><th>Tiêu chí</th><th>Vì sao</th></tr></thead><tbody>'
+        for j in cr_json["justification"]:
+            just_html += f'<tr><td>{esc(j.get("request",""))}</td><td><code>{esc(j.get("baseline_ref",""))}</code><br/><small>{esc(j.get("baseline_quote",""))}</small></td><td>{esc(j.get("criteria",""))}</td><td>{esc(j.get("why",""))}</td></tr>'
+        just_html += '</tbody></table>'
+
+    return f'''
+<h2>Thống kê thay đổi</h2>
+<table class="change-tbl">
+<thead><tr><th>Trục</th><th>NEW</th><th>UPD</th><th>DEL</th><th>IMPACT</th><th>Tổng</th></tr></thead>
+<tbody>{rows}</tbody>
+</table>
+<p class="muted">Dữ liệu tự tổng hợp từ <code>cr.json.impacts[]</code> ({len(impacts)} hạng mục). Chi tiết từng hạng mục xem Impact.xlsx.</p>
+{just_html}
+'''
+
+
+def build_proposals_html(proposals, tokens):
+    """Tab 4: split mockup + items table cho mỗi proposal."""
+    if not proposals:
+        return '<p class="muted">Chưa có màn đề xuất.</p>'
+
+    parts = []
+    for p in proposals:
+        badge = p.get("badge", "NEW")
+        badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, "#6b7280")
+
+        # Items table
+        items_html = ""
+        if p.get("items"):
+            items_html = '<h4>Items trên màn</h4><table class="items-tbl"><thead><tr><th>No</th><th>Label</th><th>Type</th><th>Rule</th><th>Note</th></tr></thead><tbody>'
+            for it in p["items"]:
+                items_html += f'<tr><td>{it.get("no","")}</td><td><b>{esc(it.get("label",""))}</b></td><td>{esc(it.get("type",""))}</td><td>{esc(it.get("rule",""))}</td><td>{esc(it.get("note",""))}</td></tr>'
+            items_html += '</tbody></table>'
+
+        # Errors
+        err_html = ""
+        if p.get("errors"):
+            err_html = '<h4>Nhánh lỗi</h4><table class="errors-tbl"><thead><tr><th>No</th><th>Trigger</th><th>UI hiển thị</th></tr></thead><tbody>'
+            for e in p["errors"]:
+                err_html += f'<tr><td>{e.get("no","")}</td><td>{esc(e.get("trigger",""))}</td><td>{esc(e.get("ui",""))}</td></tr>'
+            err_html += '</tbody></table>'
+
+        # Business
+        biz_html = ""
+        if p.get("business"):
+            b = p["business"]
+            biz_html = f'<h4>Nghiệp vụ</h4><p><b>Mục đích:</b> {esc(b.get("purpose",""))}</p><p><b>Happy case:</b> {esc(b.get("happy_case",""))}</p>'
+
+        parts.append(f'''
+<section class="proposal">
+  <div class="proposal-header">
+    <h3>{esc(p.get("title","?"))}</h3>
+    <span class="chip-badge" style="background:{badge_color}">{esc(badge)}</span>
+    <code class="baseline-ref">{esc(p.get("baseline_ref","—"))}</code>
+  </div>
+  <div class="proposal-body">
+    <div class="mockup-wrap">
+      <div class="mockup-frame">{p.get("mockup_html","<em>(Chưa có mockup)</em>")}</div>
+      <p class="muted" style="text-align:center;font-size:11px">↑ Mockup đề xuất (HTML + tokens từ FE code)</p>
+    </div>
+    <div class="panel-wrap">
+      {items_html}
+      {err_html}
+      {biz_html}
+    </div>
+  </div>
+</section>''')
+
+    return "<h2>Màn hình đề xuất</h2>" + "".join(parts)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cr-view", required=True)
+    ap.add_argument("--cr-json", required=True)
+    ap.add_argument("--tokens")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+
+    view = json.loads(Path(a.cr_view).read_text(encoding="utf-8"))
+    cr = json.loads(Path(a.cr_json).read_text(encoding="utf-8"))
+
+    # Tokens: ưu tiên --tokens, fallback view.tokens, fallback defaults
+    tokens = view.get("tokens", {})
+    if a.tokens and Path(a.tokens).is_file():
+        tokens = json.loads(Path(a.tokens).read_text(encoding="utf-8"))
+    # Fill missing with sensible defaults
+    DEFAULTS = {
+        "color": {"primary": "#006DC6", "primary_hover": "#0055a3", "text": "#242424",
+                  "text_mut": "#6b7280", "bg": "#ffffff", "bg_alt": "#f8fafc",
+                  "border": "#e2e8f0", "success": "#00A63C", "warning": "#F4860C",
+                  "error": "#dc2626", "accent": "#17C1CE"},
+        "font": {"family": '"Noto Sans JP", sans-serif', "size_base": "14px",
+                 "size_h1": "20px", "size_h2": "16px"},
+        "radius": "6px", "spacing": "16px",
+    }
+    for k, v in DEFAULTS.items():
+        if isinstance(v, dict):
+            tokens.setdefault(k, {})
+            for sk, sv in v.items():
+                tokens[k].setdefault(sk, sv)
+        else:
+            tokens.setdefault(k, v)
+
+    # 4 tab contents
+    tab1 = build_flow_svg(view.get("flow", {}), tokens)
+    tab2 = build_screen_flow_svg(view.get("screen_flow", {}), tokens)
+    tab3 = build_change_table(cr, tokens)
+    tab4 = build_proposals_html(view.get("proposals", []), tokens)
+
+    meta = view.get("meta", {})
+
+    CSS = f"""
+:root {{
+  --primary: {tokens['color']['primary']};
+  --primary-hover: {tokens['color']['primary_hover']};
+  --text: {tokens['color']['text']};
+  --text-mut: {tokens['color']['text_mut']};
+  --bg: {tokens['color']['bg']};
+  --bg-alt: {tokens['color']['bg_alt']};
+  --border: {tokens['color']['border']};
+  --success: {tokens['color']['success']};
+  --warning: {tokens['color']['warning']};
+  --error: {tokens['color']['error']};
+  --accent: {tokens['color']['accent']};
+  --radius: {tokens['radius']};
+}}
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; background: var(--bg-alt); color: var(--text); font: {tokens['font']['size_base']}/1.5 {tokens['font']['family']}; }}
+header {{ position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--border); padding: 12px 20px; z-index: 10; box-shadow: 0 1px 3px rgba(0,0,0,.05); }}
+h1 {{ margin: 0 0 6px; font-size: {tokens['font']['size_h1']}; color: var(--text); }}
+h2 {{ margin: 0 0 14px; font-size: {tokens['font']['size_h2']}; color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 6px; display: inline-block; }}
+h3 {{ margin: 16px 0 10px; font-size: 15px; color: var(--text); }}
+h4 {{ margin: 14px 0 8px; font-size: 13px; color: var(--text); }}
+main {{ padding: 20px; max-width: 1800px; margin: 0 auto; }}
+.meta-bar {{ color: var(--text-mut); font-size: 12px; margin: 4px 0 8px; }}
+.tabs-bar {{ display: flex; gap: 4px; flex-wrap: wrap; }}
+.tab {{ border: 1px solid var(--border); background: var(--bg-alt); color: var(--text); padding: 8px 18px; border-radius: 8px 8px 0 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 500; }}
+.tab:hover {{ background: var(--bg); }}
+.tab.on {{ background: var(--primary); color: #fff; border-color: var(--primary); }}
+.pane {{ background: var(--bg); border-radius: 0 10px 10px 10px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.04); animation: fadeIn .15s; }}
+@keyframes fadeIn {{ from {{ opacity: 0; transform: translateY(4px); }} to {{ opacity: 1; transform: translateY(0); }} }}
+.muted {{ color: var(--text-mut); }}
+code {{ background: var(--bg-alt); padding: 2px 6px; border-radius: 3px; font-size: 12px; }}
+.flow-svg {{ max-width: 100%; height: auto; display: block; margin-top: 10px; }}
+
+/* Tables */
+table {{ border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }}
+th, td {{ border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }}
+th {{ background: var(--bg-alt); font-weight: 600; color: var(--text); }}
+td.num {{ text-align: center; font-weight: 600; }}
+td.num.zero {{ color: var(--text-mut); font-weight: 400; }}
+td.num.new {{ color: var(--success); }}
+td.num.upd {{ color: var(--warning); }}
+td.num.del {{ color: var(--text-mut); text-decoration: line-through; }}
+td.num.impact {{ color: var(--accent); }}
+td.num.total {{ background: var(--bg-alt); font-size: 14px; color: var(--primary); }}
+tr.grand {{ background: var(--bg-alt); }}
+tr.grand td {{ font-weight: 700; }}
+tr.warn td:first-child {{ color: var(--warning); }}
+
+/* Change table */
+.change-tbl {{ max-width: 760px; }}
+.just-tbl td:nth-child(2) {{ max-width: 280px; }}
+.just-tbl small {{ color: var(--text-mut); font-style: italic; }}
+
+/* Proposals (split layout) */
+.proposal {{ border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 24px; overflow: hidden; }}
+.proposal-header {{ background: var(--bg-alt); padding: 12px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }}
+.proposal-header h3 {{ margin: 0; flex: 1; font-size: 15px; }}
+.proposal-header .baseline-ref {{ margin-left: auto; }}
+.chip-badge {{ color: #fff; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; letter-spacing: .5px; }}
+.proposal-body {{ display: grid; grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr); gap: 20px; padding: 20px; }}
+.mockup-wrap {{ background: var(--bg-alt); padding: 16px; border-radius: var(--radius); }}
+.mockup-frame {{ background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; min-height: 240px; }}
+.panel-wrap {{ overflow-x: auto; }}
+.items-tbl th:first-child, .items-tbl td:first-child {{ width: 40px; text-align: center; }}
+.errors-tbl {{ margin-top: 12px; }}
+.errors-tbl td:first-child {{ width: 40px; text-align: center; }}
+
+/* Mockup default component CSS (inject vào .mockup-frame .screen, .btn-primary, .input...) */
+.mockup-frame .screen {{ background: var(--bg); border-radius: var(--radius); overflow: hidden; }}
+.mockup-frame .screen-header {{ background: var(--primary); color: #fff; padding: 12px 16px; font-weight: 600; font-size: 14px; }}
+.mockup-frame .screen-body {{ padding: 16px; }}
+.mockup-frame .screen-body > * + * {{ margin-top: 12px; }}
+.mockup-frame label {{ display: block; font-weight: 500; font-size: 12px; color: var(--text); margin-bottom: 4px; }}
+.mockup-frame input, .mockup-frame select, .mockup-frame textarea {{ width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 13px; background: var(--bg); }}
+.mockup-frame input:focus {{ outline: 2px solid var(--primary); outline-offset: -1px; }}
+.mockup-frame .btn-primary {{ background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 4px; cursor: pointer; font: inherit; font-weight: 600; font-size: 13px; }}
+.mockup-frame .btn-primary:hover {{ background: var(--primary-hover); }}
+.mockup-frame .btn-secondary {{ background: var(--bg); color: var(--primary); border: 1px solid var(--primary); padding: 10px 18px; border-radius: 4px; cursor: pointer; font: inherit; font-weight: 600; font-size: 13px; }}
+.mockup-frame .table {{ width: 100%; border-collapse: collapse; font-size: 12px; }}
+.mockup-frame .table th, .mockup-frame .table td {{ padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }}
+.mockup-frame .table th {{ background: var(--bg-alt); font-weight: 600; }}
+.mockup-frame .chip-new {{ background: #dcfce7; color: var(--success); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }}
+.mockup-frame .chip-upd {{ background: #fef3c7; color: var(--warning); padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }}
+.mockup-frame .alert-error {{ background: #fee2e2; color: var(--error); padding: 8px 12px; border-radius: 4px; border-left: 3px solid var(--error); font-size: 13px; }}
+.mockup-frame .modal {{ border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.1); max-width: 400px; margin: 0 auto; }}
+.err-list {{ padding-left: 0; list-style: none; }}
+.err-list li {{ padding: 8px 0; border-bottom: 1px dashed var(--border); }}
+.chip-err {{ background: #fee2e2; color: var(--error); padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }}
+"""
+
+    JS = """
+const panes = ['flow', 'screen_flow', 'change', 'proposals'];
+function show(id) {
+  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== id);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.pane === id));
+  try { localStorage.setItem('cr-view-tab', id); } catch(e) {}
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => show(t.dataset.pane));
+try { const s = localStorage.getItem('cr-view-tab'); if (s) show(s); } catch(e) {}
+"""
+
+    doc = f"""<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(meta.get('cr_id','CR'))} — {esc(meta.get('cr_title','View'))}</title>
+<style>{CSS}</style>
+</head>
+<body>
+<header>
+  <h1>{esc(meta.get('cr_id','CR'))} — {esc(meta.get('cr_title','Change Request View'))}</h1>
+  <div class="meta-bar">Baseline: <code>{esc(meta.get('baseline_version','?'))}</code> · Nguồn tokens: {esc(meta.get('tokens_source','default'))}</div>
+  <div class="tabs-bar">
+    <button class="tab on" data-pane="flow">① Flow (CR-1)</button>
+    <button class="tab" data-pane="screen_flow">② Điều hướng màn (CR-2)</button>
+    <button class="tab" data-pane="change">③ Change Table</button>
+    <button class="tab" data-pane="proposals">④ Màn đề xuất (CR-3)</button>
+  </div>
+</header>
+<main>
+  <section class="pane" id="flow">{tab1}</section>
+  <section class="pane" id="screen_flow" hidden>{tab2}</section>
+  <section class="pane" id="change" hidden>{tab3}</section>
+  <section class="pane" id="proposals" hidden>{tab4}</section>
+</main>
+<script>{JS}</script>
+</body>
+</html>"""
+
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(doc, encoding="utf-8")
+    print(json.dumps({
+        "out": str(out),
+        "size_kb": out.stat().st_size // 1024,
+        "proposals": len(view.get("proposals", [])),
+        "flow_steps": len(view.get("flow", {}).get("steps", [])),
+        "screen_nodes": len(view.get("screen_flow", {}).get("nodes", [])),
+        "impacts_in_cr": len(cr.get("impacts", [])),
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
