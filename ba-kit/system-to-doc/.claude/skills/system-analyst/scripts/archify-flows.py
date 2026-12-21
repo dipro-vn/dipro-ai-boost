@@ -273,22 +273,37 @@ def main():
     p_json.write_text(json.dumps(overview, ensure_ascii=False, indent=2))
     specs.append(("overview", p_json, p_html))
 
-    # Per-actor: mỗi actor có 1 file đi qua tất cả scenario họ tham gia
+    # Per-scenario: 1 PNG / scenario — DÙNG LÀM flow_image trong business.json
+    # (feedback 22/12: flow con của O1 không được gộp scenario khác → tránh duplicate)
+    for sc in scenarios:
+        sc_slug = slug(sc["id"])
+        spec = build_sequence_spec(
+            sc["title_vi"],
+            [sc], actors_dict,
+            out_filename=f"sequence-{sc_slug}.html",
+            viewbox_w=a.viewbox_width,
+        )
+        p_json = out_dir / f"sequence-{sc_slug}.json"
+        p_html = out_dir / f"sequence-{sc_slug}.html"
+        p_json.write_text(json.dumps(spec, ensure_ascii=False, indent=2))
+        specs.append((sc["id"], p_json, p_html))
+
+    # Per-actor: context phụ (không map vào flow_image, chỉ để embed vào BUSINESS_FLOW overview tab)
     by_actor = group_scenarios_by_actor(scenarios)
     for actor_id, sc_list in sorted(by_actor.items()):
         actor_label = actors_dict.get(actor_id, {}).get("label_vi", actor_id)
         spec = build_sequence_spec(
             f"{actor_label} — {len(sc_list)} luồng nghiệp vụ liên quan",
             sc_list, actors_dict,
-            out_filename=f"sequence-{actor_id}.html",
+            out_filename=f"sequence-actor-{actor_id}.html",
             viewbox_w=a.viewbox_width,
         )
-        p_json = out_dir / f"sequence-{actor_id}.json"
-        p_html = out_dir / f"sequence-{actor_id}.html"
+        p_json = out_dir / f"sequence-actor-{actor_id}.json"
+        p_html = out_dir / f"sequence-actor-{actor_id}.html"
         p_json.write_text(json.dumps(spec, ensure_ascii=False, indent=2))
-        specs.append((actor_id, p_json, p_html))
+        specs.append((f"actor-{actor_id}", p_json, p_html))
 
-    print(f"[1/4] Wrote {len(specs)} JSON specs (1 overview + {len(by_actor)} per-actor)")
+    print(f"[1/4] Wrote {len(specs)} JSON specs (1 overview + {len(scenarios)} per-scenario + {len(by_actor)} per-actor)")
 
     # [2/4] Archify render → HTML
     html_paths = []
@@ -316,30 +331,54 @@ def main():
     png_count = len(list(out_dir.glob("sequence-*.png")))
     print(f"[3/4] Screenshot OK: {png_count} PNG")
 
-    # [4/4] Update business.json (nếu có) — map từng scenario → PNG tương ứng của main_actor
+    # [4/4] Update business.json (nếu có) — map từng flow → PNG của scenario tương ứng (1:1)
+    # Match ưu tiên: (a) field `scenario_id` nếu có, (b) title khớp chính xác,
+    # (c) fuzzy theo token chung ≥ 3 word (đồng nghĩa đủ overlap).
     if a.business_json and Path(a.business_json).is_file():
         biz = json.loads(Path(a.business_json).read_text(encoding="utf-8"))
+        scen_by_id = {s["id"]: s for s in scenarios}
         scen_by_title = {s["title_vi"]: s for s in scenarios}
+
+        def token_set(s):
+            STOP = {"và","cơ","sở","một","của","có","cho","các","với","là","được","về","hệ","thống"}
+            return {w.lower() for w in re.findall(r"\w+", s) if len(w) >= 3 and w.lower() not in STOP}
+
         n_updated = 0
         for f in biz.get("flows", []):
-            sc = scen_by_title.get(f.get("title"))
+            sc = None
+            if f.get("scenario_id"):
+                sc = scen_by_id.get(f["scenario_id"])
             if not sc:
-                # Fallback: use overview PNG
+                sc = scen_by_title.get(f.get("title"))
+            if not sc:
+                # Fuzzy: chọn scenario có token overlap nhiều nhất
+                ft = token_set(f.get("title", ""))
+                best, best_score = None, 0
+                for s in scenarios:
+                    score = len(ft & token_set(s["title_vi"]))
+                    if score > best_score:
+                        best, best_score = s, score
+                if best_score >= 2:
+                    sc = best
+            if not sc:
                 f["flow_image"] = str(out_dir / "sequence-overview.png")
                 n_updated += 1
                 continue
-            main_actor = sc.get("main_actor", "guest")
-            actor_png = out_dir / f"sequence-{main_actor}.png"
-            if actor_png.is_file():
-                f["flow_image"] = str(actor_png)
+            sc_png = out_dir / f"sequence-{slug(sc['id'])}.png"
+            if sc_png.is_file():
+                f["flow_image"] = str(sc_png)
                 n_updated += 1
         Path(a.business_json).write_text(json.dumps(biz, ensure_ascii=False, indent=2))
-        print(f"[4/4] business.json updated: {n_updated} flow_image")
+        print(f"[4/4] business.json updated: {n_updated} flow_image (1 PNG / scenario)")
 
     print(json.dumps({
         "overview_png": str(out_dir / "sequence-overview.png"),
+        "per_scenario_png": {
+            sc["id"]: str(out_dir / f"sequence-{slug(sc['id'])}.png")
+            for sc in scenarios
+        },
         "per_actor_png": {
-            aid: str(out_dir / f"sequence-{aid}.png")
+            aid: str(out_dir / f"sequence-actor-{aid}.png")
             for aid in by_actor
         },
         "html_count": len(html_paths),

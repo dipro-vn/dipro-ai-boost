@@ -29,21 +29,27 @@ def extract_body(html_text):
     """Trích + làm sạch body HongDT cho monolithic:
     - Bỏ <header> (title + bar tabs ngôn ngữ)
     - Unwrap <main> → giữ direct children
-    - Bỏ <div class="pane"> wrapper (flatten): show main content + exceptions nối tiếp
-    - Bỏ <button class="tab"> inner (2 tab chính/bất thường)
+    - **RENAME inner `<div class="pane">` → `<div class="flow-sec">`** để tránh
+      xung đột selector với outer `<section class="pane">` của monolithic
+      (feedback 22/12: BUSINESS_FLOW.html không load được vì JS pane() hide
+      inner .pane khi chỉ cần hide outer section)
+    - Bỏ `hidden` attribute → show cả 正常系 + 異常系 nối tiếp
+    - Bỏ instruction text "Bấm ⚠ đỏ để xem..."
     """
     m = re.search(r'<body[^>]*>(.*?)</body>', html_text, re.S)
     if not m:
         return html_text
     body = m.group(1)
-    # Bỏ <header>
     body = re.sub(r'<header[^>]*>.*?</header>', '', body, flags=re.S)
-    # Bỏ hidden attribute từ pane để hiện all
-    body = re.sub(r'<div class="pane"([^>]*?)\s*hidden\s*', r'<div class="pane"\1 ', body)
-    # Unwrap <main>
+    # STRIP <script> trong body (HongDT có JS `const B=document.body` → trùng tên khi
+    # embed nhiều flow vào 1 doc, gây SyntaxError "Identifier 'B' has already been declared")
+    body = re.sub(r'<script[^>]*>.*?</script>', '', body, flags=re.S)
+    # RENAME inner pane → flow-sec để KHÔNG match CSS selector outer .pane
+    body = re.sub(r'<div\s+class="pane"([^>]*?)>', r'<div class="flow-sec"\1>', body)
+    # Bỏ hidden attr của flow-sec (hiện tất cả)
+    body = re.sub(r'<div\s+class="flow-sec"([^>]*?)\s+hidden\s*', r'<div class="flow-sec"\1 ', body)
     body = re.sub(r'<main[^>]*>', '', body)
     body = re.sub(r'</main>', '', body)
-    # Bỏ instruction text "Bấm ⚠ đỏ để xem..."
     body = re.sub(r'<p class="goal">[^<]*⚠[^<]*</p>', '', body)
     return body
 
@@ -108,11 +114,12 @@ def main():
         style = extract_head_styles(content)
         script = extract_head_scripts(content)
         flow_id = html_file.stem
-        # Lookup scenario
+        # Lookup scenario — scenarios-to-flows.py strip "sc-" prefix khi slug.
+        # scen_id "SC-A-dang-ky" → flow stem "a-dang-ky" (lowercase, không có sc-)
         sc = None
-        # Try match by flow_id → scenario id (approx)
         for sid, s in scen_by_id.items():
-            if flow_id.lower().startswith(sid.lower()) or sid.lower() in flow_id.lower():
+            norm_sid = sid.lower().removeprefix("sc-")
+            if flow_id.lower() == norm_sid or flow_id.lower().startswith(norm_sid):
                 sc = s
                 break
         title_vi = sc["title_vi"] if sc else flow_id
@@ -189,7 +196,20 @@ document.querySelectorAll('[data-exc]').forEach(el=>{
 
     for i, f in enumerate(flow_items):
         tab_buttons += f'<button class="tab" data-pane="{esc(f["id"])}">{esc(f["title_vi"][:40])}{"…" if len(f["title_vi"])>40 else ""}</button>'
-        tab_panes += f'<section class="pane" id="{esc(f["id"])}" hidden>{f["body"]}</section>'
+        # Thêm scenario heading rõ ràng trong mỗi tab (feedback 22/12: title xám quá nhỏ)
+        actor_label = next((a_.get("label_vi","") for a_ in actors if a_["id"] == f.get("actor","")), f.get("actor",""))
+        header_bar = f"""
+<div class="flow-heading">
+  <h2>{esc(f['title_vi'])}</h2>
+  <div class="flow-meta">
+    <span class="chip actor">👤 {esc(actor_label)}</span>
+    <span class="chip">🔗 {f['n_msgs']} bước</span>
+    <span class="chip warn">⚠ {f['n_excs']} ngoại lệ</span>
+    <a class="chip link" href="flows/{esc(f['id'])}.html" target="_blank">↗ Mở file riêng</a>
+  </div>
+</div>
+"""
+        tab_panes += f'<section class="pane" id="{esc(f["id"])}" hidden>{header_bar}{f["body"]}</section>'
 
     CSS = """
 :root{--bg:#fff;--fg:#1f2937;--mut:#6b7280;--lane0:#f8fafc;--lane1:#f1f5f9;--lab:#e2e8f0;--ok:#e0f2fe;--okb:#0284c7;--bad:#dc2626;--badbg:#fee2e2;--fix:#fef3c7;--fixb:#d97706;--border:#e5e7eb}
@@ -217,6 +237,15 @@ td.num.warn{color:var(--bad)}
 .overview-pic{text-align:center;margin:16px 0}
 .overview-pic img{max-width:100%;border:1px solid var(--border);border-radius:8px}
 .overview-pic figcaption{color:var(--mut);font-size:12px;margin-top:6px}
+.flow-heading{background:linear-gradient(135deg,var(--okb) 0%,#0369a1 100%);color:#fff;padding:16px 20px;border-radius:10px;margin:8px 0 20px}
+.flow-heading h2{margin:0;color:#fff;font-size:20px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.flow-meta{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.15);color:#fff;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.25)}
+.chip.actor{background:rgba(255,255,255,.25)}
+.chip.warn{background:rgba(248,113,113,.3);border-color:rgba(248,113,113,.5)}
+.chip.link{text-decoration:none;cursor:pointer}.chip.link:hover{background:rgba(255,255,255,.3)}
+/* Nested inner sections của HongDT — không còn conflict vì đổi class → flow-sec */
+.flow-sec{display:block;margin:12px 0}
 """
 
     JS = """
