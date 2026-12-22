@@ -160,110 +160,159 @@ def layer_layout(nodes, edges):
     return dict(layers), max(layer.values()) + 1
 
 
+def mermaid_escape_label(s):
+    """Escape cho label mermaid: thay " bằng #quot;, bỏ `|`, `(`, `)` trong label."""
+    s = str(s).replace('"', '#quot;').replace("\n", " ")
+    # Mermaid: dùng dấu < > cũng problematic
+    s = s.replace("<", "&lt;").replace(">", "&gt;")
+    return s
+
+
+def build_screen_list_table(nodes, tokens):
+    """Bảng danh sách màn hình/popup — hiển thị TRƯỚC sơ đồ screen flow (feedback 22/12)."""
+    if not nodes:
+        return ""
+
+    TYPE_VI = {
+        "screen": ("Màn hình", "📄"),
+        "popup": ("Cửa sổ pop-up", "🪟"),
+        "decision": ("Nhánh quyết định", "◆"),
+        "api": ("Chức năng server", "⚙"),
+    }
+    BADGE_VI = {
+        "NEW": ("Mới", "#dcfce7", "#1A7F37"),
+        "UPD": ("Cập nhật", "#fef3c7", "#F4860C"),
+        "DEL": ("Bỏ", "#f3f4f6", "#6b7280"),
+        "": ("Giữ nguyên", "#e0f2fe", "#0284c7"),
+    }
+
+    rows_html = ""
+    for i, n in enumerate(nodes, 1):
+        node_type = n.get("type", "screen")
+        type_label, icon = TYPE_VI.get(node_type, ("Khác", "•"))
+        badge = n.get("badge", "")
+        badge_label, bg, fg = BADGE_VI.get(badge, BADGE_VI[""])
+        label = n.get("label", n.get("id", "?"))
+        rows_html += f"""<tr>
+  <td class="num">{i}</td>
+  <td>{icon} {type_label}</td>
+  <td><b>{esc(label)}</b></td>
+  <td><span class="screen-badge" style="background:{bg};color:{fg}">{esc(badge_label)}</span></td>
+</tr>"""
+
+    return f"""
+<h3>Danh sách màn hình và popup trong luồng</h3>
+<p class="muted">Gồm cả luồng chính (happy case) và các trường hợp xử lý ngoài luồng (non-happy case).</p>
+<table class="screen-list-tbl">
+  <thead><tr><th>#</th><th>Loại</th><th>Tên màn / pop-up</th><th>Trạng thái</th></tr></thead>
+  <tbody>{rows_html}</tbody>
+</table>
+"""
+
+
 def build_screen_flow_svg(data, tokens):
-    """Tab 2: nodes + arrows SVG. Layout trái→phải theo layer để không chồng chéo."""
+    """Tab 2: điều hướng màn — dùng Mermaid flowchart TD (top-down) auto-layout.
+
+    Mermaid CDN tự lay-out không chồng chéo, tự wrap text, hỗ trợ decision diamond,
+    different shapes cho popup/api. Script chỉ sinh mermaid source code, trình duyệt
+    render thành SVG đẹp hơn custom SVG layout thủ công.
+    """
     nodes = data.get("nodes", [])
     edges = data.get("edges", [])
     if not nodes:
         return '<p class="muted">Chưa có dữ liệu điều hướng màn hình.</p>'
 
-    NODE_W = 220
-    NODE_H = 80
-    GAP_X = 90
-    GAP_Y = 50
-    LEFT = 30
-    TOP = 40
+    # Build mermaid flowchart source
+    lines = ["flowchart TD"]
 
-    layers, n_layers = layer_layout(nodes, edges)
-    max_rows = max((len(v) for v in layers.values()), default=1)
+    BADGE_VI = {"NEW": "Mới", "UPD": "Cập nhật", "DEL": "Bỏ"}
+    # Shape theo type
+    def shape_wrap(nid, label, node_type):
+        label = mermaid_escape_label(label)
+        if node_type == "decision":
+            return f'{nid}{{"{label}"}}'  # diamond
+        if node_type == "popup":
+            return f'{nid}(["{label}"])'  # stadium
+        if node_type == "api":
+            return f'{nid}[/"{label}"/]'  # parallelogram
+        # screen (default) — rectangle rounded
+        return f'{nid}("{label}")'
 
-    pos = {}
-    for lvl in range(n_layers):
-        ids = layers.get(lvl, [])
-        x = LEFT + lvl * (NODE_W + GAP_X)
-        # Căn giữa theo chiều dọc
-        total_h_lvl = len(ids) * NODE_H + (len(ids) - 1) * GAP_Y
-        canvas_h = max_rows * NODE_H + (max_rows - 1) * GAP_Y
-        offset_y = TOP + (canvas_h - total_h_lvl) / 2
-        for i, nid in enumerate(ids):
-            pos[nid] = (x, offset_y + i * (NODE_H + GAP_Y))
-
-    total_w = LEFT + n_layers * (NODE_W + GAP_X) + 20
-    total_h = TOP + max_rows * (NODE_H + GAP_Y) + 20
-
-    parts = [f'<svg viewBox="0 0 {total_w} {total_h}" xmlns="http://www.w3.org/2000/svg" class="flow-svg">']
-    parts.append(f'<defs><marker id="arr2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="{tokens["color"]["primary"]}" /></marker></defs>')
-
-    nmap = {n["id"]: n for n in nodes}
-
-    # Edges first — right side của node trước → left side của node sau
-    for e in edges:
-        p1 = pos.get(e["from"])
-        p2 = pos.get(e["to"])
-        if not p1 or not p2:
-            continue
-        # Right edge của source → left edge của target
-        x1, y1 = p1[0] + NODE_W, p1[1] + NODE_H / 2
-        x2, y2 = p2[0], p2[1] + NODE_H / 2
-        # Smooth curve ngang
-        if abs(y1 - y2) < 5:  # cùng hàng
-            d = f"M{x1},{y1} L{x2 - 6},{y2}"
-        else:
-            mid_x = (x1 + x2) / 2
-            d = f"M{x1},{y1} C{mid_x},{y1} {mid_x},{y2} {x2 - 6},{y2}"
-        parts.append(f'<path d="{d}" stroke="{tokens["color"]["primary"]}" stroke-width="1.5" fill="none" marker-end="url(#arr2)" opacity="0.7" />')
-        if e.get("label"):
-            lx = (x1 + x2) / 2
-            ly = (y1 + y2) / 2 - 6
-            label = esc(e["label"])[:28]
-            # Background rect for readability
-            parts.append(f'<rect x="{lx - len(label)*3.5}" y="{ly - 10}" width="{len(label)*7}" height="14" fill="{tokens["color"]["bg"]}" opacity="0.9" />')
-            parts.append(f'<text x="{lx}" y="{ly}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="11">{label}</text>')
-
-    # Type label VI
-    TYPE_LABEL = {"screen": "màn hình", "decision": "quyết định", "popup": "cửa sổ pop-up",
-                  "api": "chức năng server", "screen_new": "màn mới"}
-
-    # Nodes
+    # CSS class theo badge / type để tô màu
+    classes_to_set = defaultdict(list)
     for n in nodes:
-        x, y = pos[n["id"]]
+        nid = n["id"]
+        label_parts = [n.get("label", nid)]
         badge = n.get("badge", "")
-        badge_color = {"NEW": "#1A7F37", "UPD": "#F4860C", "DEL": "#6b7280"}.get(badge, "")
-        badge_label = {"NEW": "Mới", "UPD": "Cập nhật", "DEL": "Bỏ"}.get(badge, "")
+        if badge in BADGE_VI:
+            label_parts.append(f"⟨{BADGE_VI[badge]}⟩")
+        label = " ".join(label_parts)
         node_type = n.get("type", "screen")
-
-        # Colors theo type (nhưng dùng theme tokens)
+        lines.append(f'  {shape_wrap(nid, label, node_type)}')
+        # Assign class
+        if badge == "NEW":
+            classes_to_set["newNode"].append(nid)
+        elif badge == "UPD":
+            classes_to_set["updNode"].append(nid)
+        elif badge == "DEL":
+            classes_to_set["delNode"].append(nid)
         if node_type == "decision":
-            fill = "#fef3c7"
-            stroke = "#d97706"
+            classes_to_set["decisionNode"].append(nid)
         elif node_type == "popup":
-            fill = "#fee2e2"
-            stroke = "#dc2626"
+            classes_to_set["popupNode"].append(nid)
         elif node_type == "api":
-            fill = "#ddf4ff"
-            stroke = "#0ea5e9"
+            classes_to_set["apiNode"].append(nid)
+
+    # Edges
+    for e in edges:
+        f = e["from"]; t = e["to"]
+        label = e.get("label", "").strip()
+        if label:
+            lbl = mermaid_escape_label(label)
+            lines.append(f'  {f} -->|"{lbl}"| {t}')
         else:
-            fill = tokens["color"]["bg_alt"]
-            stroke = tokens["color"]["primary"]
+            lines.append(f'  {f} --> {t}')
 
-        if badge_color:
-            stroke = badge_color
+    # Class defs — dùng màu từ tokens
+    primary = tokens["color"]["primary"]
+    text = tokens["color"]["text"]
+    bg_alt = tokens["color"]["bg_alt"]
+    lines.append(f"  classDef newNode fill:#dcfce7,stroke:#1A7F37,stroke-width:2px,color:{text}")
+    lines.append(f"  classDef updNode fill:#fef3c7,stroke:#F4860C,stroke-width:2px,color:{text}")
+    lines.append(f"  classDef delNode fill:#f3f4f6,stroke:#6b7280,stroke-width:2px,color:{text}")
+    lines.append(f"  classDef decisionNode fill:#fef3c7,stroke:#d97706,stroke-width:2px")
+    lines.append(f"  classDef popupNode fill:#fee2e2,stroke:#dc2626,stroke-width:2px")
+    lines.append(f"  classDef apiNode fill:#ddf4ff,stroke:#0ea5e9,stroke-width:2px")
+    lines.append(f"  classDef defaultNode fill:{bg_alt},stroke:{primary},stroke-width:2px,color:{text}")
 
-        if node_type == "decision":
-            cx, cy = x + NODE_W/2, y + NODE_H/2
-            parts.append(f'<polygon points="{cx},{y} {x + NODE_W},{cy} {cx},{y + NODE_H} {x},{cy}" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
-        else:
-            parts.append(f'<rect x="{x}" y="{y}" width="{NODE_W}" height="{NODE_H}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="2" />')
+    # Assign classes
+    for cls, ids in classes_to_set.items():
+        if ids:
+            lines.append(f"  class {','.join(ids)} {cls}")
 
-        for li, line in enumerate(wrap_text(n.get("label", ""), 28)[:3]):
-            parts.append(f'<text x="{x + NODE_W/2}" y="{y + 26 + li*16}" text-anchor="middle" fill="{tokens["color"]["text"]}" font-size="12" font-weight="500">{esc(line)}</text>')
-        parts.append(f'<text x="{x + NODE_W/2}" y="{y + NODE_H - 10}" text-anchor="middle" fill="{tokens["color"]["text_mut"]}" font-size="10" font-style="italic">{TYPE_LABEL.get(node_type, node_type)}</text>')
-        if badge:
-            parts.append(f'<rect x="{x + NODE_W - 70}" y="{y - 10}" width="64" height="20" rx="10" fill="{badge_color}" />')
-            parts.append(f'<text x="{x + NODE_W - 38}" y="{y + 4}" text-anchor="middle" fill="white" font-size="11" font-weight="700">{badge_label}</text>')
+    mermaid_src = "\n".join(lines)
 
-    parts.append('</svg>')
-    return "<h2>Điều hướng giữa các màn</h2>" + "".join(parts)
+    # Legend
+    legend_html = """
+<div class="mermaid-legend">
+  <span class="chip chip-new">Mới</span>
+  <span class="chip chip-upd">Cập nhật</span>
+  <span class="chip chip-del">Bỏ</span>
+  <span class="chip chip-decision">Quyết định</span>
+  <span class="chip chip-popup">Cửa sổ pop-up</span>
+  <span class="chip chip-api">Chức năng server</span>
+</div>"""
+
+    # Pre tag will be rendered by mermaid.js in doc
+    # Feedback 22/12/2026: tab 02 giờ gồm 2 phần — bảng danh sách TRƯỚC + sơ đồ SAU
+    table_html = build_screen_list_table(nodes, tokens)
+    return f'''<h2>Danh sách màn hình</h2>
+{table_html}
+<h3 style="margin-top:28px">Sơ đồ điều hướng giữa các màn</h3>
+{legend_html}
+<div class="mermaid-wrap"><pre class="mermaid">
+{mermaid_src}
+</pre></div>'''
 
 
 def build_change_table(cr_json, tokens):
@@ -473,6 +522,27 @@ main {{ padding: 20px; max-width: 1800px; margin: 0 auto; }}
 code {{ background: var(--bg-alt); padding: 2px 6px; border-radius: 3px; font-size: 12px; }}
 .flow-svg {{ max-width: 100%; height: auto; display: block; margin-top: 10px; }}
 
+/* Mermaid */
+.mermaid-wrap {{ background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px; overflow-x: auto; margin-top: 12px; }}
+.mermaid-wrap .mermaid {{ text-align: center; min-height: 100px; }}
+.mermaid-wrap .mermaid svg {{ max-width: 100%; height: auto; }}
+.mermaid-legend {{ display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }}
+.mermaid-legend .chip {{ padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; border: 1px solid; }}
+.mermaid-legend .chip-new {{ background: #dcfce7; color: #1A7F37; border-color: #1A7F37; }}
+.mermaid-legend .chip-upd {{ background: #fef3c7; color: #F4860C; border-color: #F4860C; }}
+.mermaid-legend .chip-del {{ background: #f3f4f6; color: #6b7280; border-color: #6b7280; }}
+.mermaid-legend .chip-decision {{ background: #fef3c7; color: #d97706; border-color: #d97706; }}
+.mermaid-legend .chip-popup {{ background: #fee2e2; color: #dc2626; border-color: #dc2626; }}
+.mermaid-legend .chip-api {{ background: #ddf4ff; color: #0ea5e9; border-color: #0ea5e9; }}
+
+/* Screen list table */
+.screen-list-tbl th {{ background: var(--bg-alt); }}
+.screen-list-tbl th:nth-child(1), .screen-list-tbl td:nth-child(1) {{ width: 50px; text-align: center; }}
+.screen-list-tbl th:nth-child(2), .screen-list-tbl td:nth-child(2) {{ width: 180px; }}
+.screen-list-tbl th:nth-child(4), .screen-list-tbl td:nth-child(4) {{ width: 140px; text-align: center; }}
+.screen-list-tbl tbody tr:hover {{ background: var(--bg-alt); }}
+.screen-badge {{ display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }}
+
 /* Tables */
 table {{ border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }}
 th, td {{ border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }}
@@ -557,7 +627,7 @@ try { const s = localStorage.getItem('cr-view-tab'); if (s) show(s); } catch(e) 
   <div class="meta-bar">Dựa trên hệ thống hiện tại: <code>{esc(meta.get('baseline_version','?'))}</code></div>
   <div class="tabs-bar">
     <button class="tab on" data-pane="flow">① Luồng nghiệp vụ</button>
-    <button class="tab" data-pane="screen_flow">② Điều hướng màn hình</button>
+    <button class="tab" data-pane="screen_flow">② Danh sách màn hình</button>
     <button class="tab" data-pane="change">③ Thống kê thay đổi</button>
     <button class="tab" data-pane="proposals">④ Màn hình đề xuất</button>
   </div>
@@ -568,6 +638,18 @@ try { const s = localStorage.getItem('cr-view-tab'); if (s) show(s); } catch(e) 
   <section class="pane" id="change" hidden>{tab3}</section>
   <section class="pane" id="proposals" hidden>{tab4}</section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.0/dist/mermaid.min.js"></script>
+<script>
+  if (window.mermaid) {{
+    mermaid.initialize({{
+      startOnLoad: true,
+      theme: 'neutral',
+      securityLevel: 'loose',
+      flowchart: {{ curve: 'basis', padding: 20, nodeSpacing: 50, rankSpacing: 60, htmlLabels: true, useMaxWidth: true }},
+      fontFamily: '"Noto Sans JP", "Hiragino Kaku Gothic Pro", sans-serif'
+    }});
+  }}
+</script>
 <script>{JS}</script>
 </body>
 </html>"""
